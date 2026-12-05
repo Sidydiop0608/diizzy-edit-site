@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Diizzy Edit — La retouche beauté pour Photoshop, licence à vie</title>
-  <meta name="description" content="Diizzy Edit : plugin Photoshop de retouche beauté. Peau, séparation de fréquences, dodge &amp; burn, reflets de lunettes. Windows et Mac, Photoshop 2022+. Licence à vie 15.000 FCFA.">
+  <meta name="description" content="Diizzy Edit : plugin Photoshop de retouche beauté. Peau, séparation de fréquences, dodge &amp; burn, rendu en temps réel. Windows et Mac, Photoshop 2022+. Licence à vie 15.000 FCFA.">
   <meta property="og:title" content="Diizzy Edit — La retouche beauté, en quelques clics">
   <meta property="og:description" content="Plugin Photoshop de retouche beauté. Paiement unique, sans abonnement.">
   <meta property="og:image" content="img/hero-avant-apres.jpg">
@@ -17,60 +17,97 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<a class="skip" href="#contenu">Aller au contenu</a>
 
-<header class="site-header">
+<header class="site-header" id="header">
   <nav class="nav wrap" aria-label="Navigation principale">
-    <a href="#top" class="nav-logo"><img src="img/logo-diizzy-edit-blanc.svg" alt="Diizzy Edit" width="96" height="48"></a>
-    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Ouvrir le menu">
-      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
+    <a href="#top" class="nav-logo" aria-label="Diizzy Edit, retour en haut"><img src="img/logo-diizzy-edit-blanc.svg" alt="Diizzy Edit" width="96" height="48"></a>
     <div class="nav-links" id="nav-links">
-      <a href="#avant-apres">Avant / Après</a>
-      <a href="#fonctionnalites">Fonctionnalités</a>
-      <a href="#tarif">Tarif</a>
+      <a href="#avant-apres" data-spy>Avant / Après</a>
+      <a href="#fonctionnalites" data-spy>Fonctionnalités</a>
+      <a href="#etapes" data-spy>Comment ça marche</a>
+      <a href="#tarif" data-spy>Tarif</a>
+      <a href="#tarif" class="btn btn-amber nav-links-cta">Acheter — 15.000 FCFA</a>
     </div>
     <a href="#tarif" class="btn btn-amber btn-pill nav-cta">Acheter la licence à vie</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Ouvrir le menu">
+      <span></span><span></span><span></span>
+    </button>
   </nav>
+  <div class="progress" aria-hidden="true"><span id="progress"></span></div>
 </header>
 
-<main id="top">
+<main id="contenu">
 
-  <section class="hero wrap">
-    <div class="hero-text">
-      <span class="badge">PLUGIN PHOTOSHOP · RETOUCHE IA</span>
-      <h1>La retouche beauté,<br> en quelques clics, sans<br> perdre beaucoup de temps.</h1>
-      <p class="lead">Un plugin qui facilite vos retouches photo et vous fait gagner un temps précieux. Optimisez votre workflow et obtenez des résultats professionnels plus rapidement !</p>
-      <div class="hero-actions">
-        <a href="#tarif" class="btn btn-amber">Licence à vie 15.000 FCFA</a>
-        <a href="#avant-apres" class="btn btn-ghost">Voir l'avant / après</a>
+  <!-- ===================================================== HERO -->
+  <section class="hero" id="top">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <span class="badge reveal">PLUGIN PHOTOSHOP · RETOUCHE IA</span>
+        <h1 class="reveal" style="--d:.08s">La retouche beauté, en quelques clics, sans perdre <span class="hl">beaucoup de temps.</span></h1>
+        <p class="lead reveal" style="--d:.16s">Un plugin qui facilite vos retouches photo et vous fait gagner un temps précieux. Optimisez votre workflow et obtenez des résultats professionnels plus rapidement !</p>
+        <div class="hero-actions reveal" style="--d:.24s">
+          <a href="#tarif" class="btn btn-amber btn-lg">Licence à vie 15.000 FCFA</a>
+          <a href="#avant-apres" class="btn btn-ghost btn-lg">Voir l'avant / après</a>
+        </div>
+        <ul class="checks reveal" style="--d:.32s">
+          <li>Windows &amp; Mac</li>
+          <li>Photoshop 2022 et plus récent</li>
+          <li>Paiement unique sans abonnement</li>
+        </ul>
       </div>
-      <ul class="checks">
-        <li>Windows &amp; Mac</li>
-        <li>Photoshop 2022 et plus récent</li>
-        <li>Paiement unique sans abonnement</li>
-      </ul>
+
+      <div class="hero-visual reveal" style="--d:.15s">
+        <figure class="hero-photo">
+          <img src="img/hero-avant-apres.jpg" width="915" height="945" alt="Portrait avant et après retouche avec Diizzy Edit" fetchpriority="high">
+        </figure>
+
+        <!-- Panneau du plugin (reproduction animée) -->
+        <div class="panel" aria-label="Aperçu du panneau Diizzy Edit dans Photoshop" role="img">
+          <div class="panel-bar"><span>Diizzy Edit</span><i></i></div>
+          <div class="panel-head">
+            <span class="panel-logo"><img src="img/logo-diizzy-edit.svg" alt="" width="60" height="30"></span>
+            <span class="panel-title"><b>Retouche AI</b><small>BY DIIZZY STUDIO</small></span>
+            <span class="panel-status">● Moteur prêt</span>
+          </div>
+          <div class="panel-live"><b>APERÇU SUR LA PHOTO</b><span>Activé</span></div>
+          <div class="panel-tabs">
+            <span class="on">Peau</span><span>Dodge &amp; Burn</span><span>Visage</span>
+          </div>
+          <div class="panel-sliders">
+            <div class="ps"><label>Boutons &amp; imperfections</label><output>60</output><div class="track"><div class="fill" style="--v:60%"></div></div></div>
+            <div class="ps"><label>Lissage intelligent</label><output>45</output><div class="track"><div class="fill a1" style="--v:45%"></div></div></div>
+            <div class="ps"><label>Taches pigmentaires</label><output>35</output><div class="track"><div class="fill a2" style="--v:35%"></div></div></div>
+            <div class="ps"><label>Séparation de fréquences</label><output>50</output><div class="track"><div class="fill a3" style="--v:50%"></div></div></div>
+          </div>
+          <div class="panel-btns"><span>Réinitialiser</span><span class="go">Appliquer Peau</span></div>
+        </div>
+
+        <span class="chip chip-1"><i></i>Calque provisoire en temps réel</span>
+        <span class="chip chip-2"><i></i>Grain de peau préservé</span>
+      </div>
     </div>
-    <figure class="hero-visual">
-      <img src="img/hero-avant-apres.jpg" width="915" height="945" alt="Portrait avant et après retouche avec Diizzy Edit" fetchpriority="high">
-    </figure>
+    <a href="#avant-apres" class="scroll-hint" aria-label="Défiler vers l'avant / après"><span></span></a>
   </section>
 
+  <!-- ===================================================== AVANT / APRÈS -->
   <section id="avant-apres" class="band">
     <div class="wrap">
-      <h2>Un résultat naturel, même de très près</h2>
-      <p class="sub">Les imperfections disparaissent, le teint s'unifie,<br> mais les pores et le grain restent.<br> Pas d'effet « peau plastique »</p>
+      <h2 class="reveal">Un résultat naturel, même de très près</h2>
+      <p class="sub reveal" style="--d:.08s">Les imperfections disparaissent, le teint s'unifie,<br> mais les pores et le grain restent.<br> Pas d'effet « peau plastique »</p>
       <div class="pairs">
-        <figure class="pair">
+        <figure class="pair reveal">
           <div class="pair-imgs">
-            <img src="img/glamour-avant.jpg" width="477" height="393" alt="Portrait glamour, avant retouche" loading="lazy">
-            <img src="img/glamour-apres.jpg" width="477" height="393" alt="Portrait glamour, après retouche" loading="lazy">
+            <div class="pi"><img src="img/glamour-avant.jpg" width="477" height="393" alt="Portrait glamour, avant retouche" loading="lazy"><span class="tag">Avant</span></div>
+            <div class="pi"><img src="img/glamour-apres.jpg" width="477" height="393" alt="Portrait glamour, après retouche" loading="lazy"><span class="tag tag-amber">Après</span></div>
           </div>
           <figcaption>Glamour : brillances maîtrisées, teint uniforme, bijoux intacts.</figcaption>
         </figure>
-        <figure class="pair">
+        <figure class="pair reveal" style="--d:.12s">
           <div class="pair-imgs">
-            <img src="img/zoom-avant.jpg" width="477" height="393" alt="Gros plan de peau, avant retouche" loading="lazy">
-            <img src="img/zoom-apres.jpg" width="477" height="393" alt="Gros plan de peau, après retouche" loading="lazy">
+            <div class="pi"><img src="img/zoom-avant.jpg" width="477" height="393" alt="Gros plan de peau, avant retouche" loading="lazy"><span class="tag">Avant</span></div>
+            <div class="pi"><img src="img/zoom-apres.jpg" width="477" height="393" alt="Gros plan de peau, après retouche" loading="lazy"><span class="tag tag-amber">Après</span></div>
           </div>
           <figcaption>Zoom 100 % : le grain de peau est conservé, le piercing reste net.</figcaption>
         </figure>
@@ -78,36 +115,39 @@
     </div>
   </section>
 
+  <!-- ===================================================== FONCTIONNALITÉS -->
   <section id="fonctionnalites" class="wrap features">
-    <h2>Tout votre flux de retouche, dans un<br> seul panneau</h2>
-    <p class="sub">Chaque outil crée son propre calque</p>
+    <h2 class="reveal">Tout votre flux de retouche, dans un<br> seul panneau</h2>
+    <p class="sub reveal" style="--d:.08s">Chaque outil crée son propre calque</p>
     <div class="cards">
-      <article class="card"><h3>Peau</h3><p>Boutons, acné en relief, taches, marques et cicatrices : effacés en préservant pores et grain.</p></article>
-      <article class="card"><h3>Séparation de fréquences</h3><p>Teint unifié et texture fine régulière, automatiquement, sans masque à peindre.</p></article>
-      <article class="card"><h3>Dodge &amp; Burn</h3><p>Micro-contraste et volumes du visage et du corps, avec calques gris prêts à peindre.</p></article>
-      <article class="card"><h3>Visage</h3><p>Sculpter traits et contours, éclat des yeux, tout en restant naturel.</p></article>
-      <article class="card"><h3>Vêtements et cheveux</h3><p>Défroissage des tissus, mèches rebelles et brillances maîtrisées.</p></article>
-      <article class="card"><h3>Arrière-plan</h3><p>Effacer un objet au lasso, ou les passants automatiquement.</p></article>
-      <article class="card"><h3>Couleurs et rendu</h3><p>Balance des blancs, teinte de peau et styles de rendu en un clic.</p></article>
-      <article class="card"><h3>Temps réel et lots</h3><p>Aperçu en direct sur un calque provisoire, et traitement d'un dossier entier.</p></article>
+      <article class="card reveal"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="11" cy="15" r="1"/></svg></span><h3>Peau</h3><p>Boutons, acné en relief, taches, marques et cicatrices : effacés en préservant pores et grain.</p></article>
+      <article class="card reveal" style="--d:.06s"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12c3-6 6 6 9 0s6 6 9 0"/><path d="M3 17h18" opacity=".5"/></svg></span><h3>Séparation de fréquences</h3><p>Teint unifié et texture fine régulière, automatiquement, sans masque à peindre.</p></article>
+      <article class="card reveal" style="--d:.12s"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></span><h3>Dodge &amp; Burn</h3><p>Micro-contraste et volumes du visage et du corps, avec calques gris prêts à peindre.</p></article>
+      <article class="card reveal" style="--d:.18s"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3c4 0 6 3.5 6 8s-3 10-6 10-6-5.5-6-10 2-8 6-8z"/><path d="M9.5 11h.01M14.5 11h.01M10 16c1.2.8 2.8.8 4 0"/></svg></span><h3>Visage</h3><p>Sculpter traits et contours, éclat des yeux, tout en restant naturel.</p></article>
+      <article class="card reveal"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-5 2-8 0z"/></svg></span><h3>Vêtements et cheveux</h3><p>Défroissage des tissus, mèches rebelles et brillances maîtrisées.</p></article>
+      <article class="card reveal" style="--d:.06s"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg></span><h3>Arrière-plan</h3><p>Effacer un objet au lasso, ou les passants automatiquement.</p></article>
+      <article class="card reveal" style="--d:.12s"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="12" cy="15" r="4"/></svg></span><h3>Couleurs et rendu</h3><p>Balance des blancs, teinte de peau et styles de rendu en un clic.</p></article>
+      <article class="card reveal" style="--d:.18s"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><h3>Temps réel et lots</h3><p>Aperçu en direct sur un calque provisoire, et traitement d'un dossier entier.</p></article>
     </div>
-    <p class="boost">Boostez vos images et gagnez<br> du temps sur vos retouches !</p>
+    <p class="boost reveal">Boostez vos images et gagnez<br> du temps sur vos retouches !</p>
   </section>
 
-  <section class="band">
+  <!-- ===================================================== ÉTAPES -->
+  <section id="etapes" class="band">
     <div class="wrap">
-      <h2>Prêt en 3 étapes</h2>
+      <h2 class="reveal">Prêt en 3 étapes</h2>
       <ol class="steps">
-        <li><span class="num" aria-hidden="true">1</span><h3>Achetez et téléchargez</h3><p>Paiement par Wave.<br> Vous recevez le fichier d'installation sur WhatsApp.</p></li>
-        <li><span class="num" aria-hidden="true">2</span><h3>Installez en double-cliquant</h3><p>L'installateur fait tout, sur Windows comme sur Mac. Envoyez-nous le code affiché par le panneau.</p></li>
-        <li><span class="num" aria-hidden="true">3</span><h3>Activez et retouchez</h3><p>Collez votre clé de licence : c'est activé pour toujours. Ouvrez une photo et bougez les curseurs.</p></li>
+        <li class="reveal"><span class="num" aria-hidden="true">1</span><h3>Achetez et téléchargez</h3><p>Paiement par Wave.<br> Vous recevez le fichier d'installation sur WhatsApp.</p></li>
+        <li class="reveal" style="--d:.1s"><span class="num" aria-hidden="true">2</span><h3>Installez en double-cliquant</h3><p>L'installateur fait tout, sur Windows comme sur Mac. Envoyez-nous le code affiché par le panneau.</p></li>
+        <li class="reveal" style="--d:.2s"><span class="num" aria-hidden="true">3</span><h3>Activez et retouchez</h3><p>Collez votre clé de licence : c'est activé pour toujours. Ouvrez une photo et bougez les curseurs.</p></li>
       </ol>
     </div>
   </section>
 
+  <!-- ===================================================== TARIF -->
   <section id="tarif" class="wrap pricing">
-    <h2>Une seule fois. Pour toujours.</h2>
-    <div class="price-card">
+    <h2 class="reveal">Une seule fois. Pour toujours.</h2>
+    <div class="price-card reveal" style="--d:.1s">
       <p class="price-label">LICENCE À VIE · 1 ORDINATEUR</p>
       <p class="price">15.000 FCFA</p>
       <ul class="checks checks-dark">
@@ -118,7 +158,7 @@
         <li>Mises à jour de la version incluses</li>
       </ul>
       <!-- Paiement Wave Diizzy Studio -->
-      <a class="btn btn-amber btn-block" id="buy" href="https://pay.wave.com/m/M_sn_00tNTehdvvxG/c/sn/?amount=15200" target="_blank" rel="noopener">ACHETER MAINTENANT</a>
+      <a class="btn btn-amber btn-block btn-lg" id="buy" href="https://pay.wave.com/m/M_sn_00tNTehdvvxG/c/sn/?amount=15200" target="_blank" rel="noopener">ACHETER MAINTENANT</a>
       <p class="pay">Paiement sécurisé par Wave</p>
       <p class="after">Après le paiement, envoyez votre reçu et le code affiché par le panneau sur <a href="https://wa.me/221773344537?text=Bonjour%2C%20j%27ai%20pay%C3%A9%20ma%20licence%20Diizzy%20Edit.%20Voici%20mon%20re%C3%A7u%20et%20mon%20code%20ordinateur%20%3A" target="_blank" rel="noopener">WhatsApp (77 334 45 37)</a> : vous recevez votre clé de licence.</p>
     </div>
@@ -137,17 +177,16 @@
   <p class="wrap legal">© <span id="year">2026</span> Diizzy Studio. Adobe et Photoshop sont des marques d'Adobe ; Diizzy Edit est un plugin indépendant.</p>
 </footer>
 
-<script>
-  // menu mobile + année
-  (function () {
-    var b = document.querySelector('.nav-toggle'), l = document.getElementById('nav-links');
-    b.addEventListener('click', function () {
-      var open = l.classList.toggle('open');
-      b.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    l.addEventListener('click', function (e) { if (e.target.tagName === 'A') { l.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); } });
-    document.getElementById('year').textContent = new Date().getFullYear();
-  })();
-</script>
+<!-- Barre d'achat fixe sur téléphone -->
+<div class="buybar" id="buybar">
+  <span><b>15.000 FCFA</b><small>Licence à vie</small></span>
+  <a href="#tarif" class="btn btn-amber">Acheter</a>
+</div>
+
+<a href="#top" class="to-top" id="toTop" aria-label="Revenir en haut">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+</a>
+
+<script src="script.js" defer></script>
 </body>
 </html>
