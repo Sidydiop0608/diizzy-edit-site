@@ -1,0 +1,8 @@
+Police Glancyr (celle de la maquette)
+-------------------------------------
+Glancyr est une police payante (Drizy Font). Pour l'utiliser sur un site
+commercial, il faut acheter sa licence "Web Font", puis déposer ici :
+  Glancyr-Regular.woff2
+  Glancyr-Bold.woff2
+Tant que ces fichiers sont absents, le site utilise automatiquement la
+police gratuite "Sora", très proche.

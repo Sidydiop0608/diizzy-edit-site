@@ -1,0 +1,26 @@
+DIIZZY EDIT — SITE DE VENTE (à mettre en ligne sur Vercel)
+==========================================================
+
+Contenu
+  index.html   la page
+  styles.css   la mise en forme (couleurs, tailles, version téléphone)
+  img/         photos avant/après, logos, icône d'onglet
+  fonts/       déposez ici la police Glancyr sous licence web (voir fonts/LISEZ-MOI.txt)
+  vercel.json  réglages Vercel (adresses propres, cache des images)
+
+METTRE EN LIGNE (sans rien installer, tout dans le navigateur)
+1. Créez un compte gratuit sur https://github.com
+2. Cliquez « New repository », nom : diizzy-edit-site, puis « Create repository ».
+3. Cliquez « uploading an existing file » et glissez TOUT le contenu du
+   dossier « Diizzy Edit - Site » (index.html, styles.css, img, fonts…).
+   Cliquez « Commit changes ».
+4. Créez un compte gratuit sur https://vercel.com avec « Continue with GitHub ».
+5. « Add New… > Project », choisissez diizzy-edit-site, « Import »,
+   Framework Preset : « Other », puis « Deploy ».
+6. Après ~30 secondes, le site est en ligne (adresse en .vercel.app).
+   Votre nom de domaine : Project > Settings > Domains.
+Ensuite, chaque fichier modifié sur GitHub remet le site à jour tout seul.
+
+LIEN DE PAIEMENT
+  Le bouton « Acheter maintenant » ouvre votre lien Wave (15 200 FCFA).
+  Pour le changer : dans index.html, cherchez « id=\"buy\" ».
