@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link id="css" rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">Diizzy Edit <span>Retouche IA</span></div>
+    <div id="status" class="status off" title="État du moteur de retouche">● Moteur</div>
+  </header>
+
+  <section class="quick">
+    <select id="presetSelect"></select>
+    <button id="btnAuto" class="primary">✦ Retouche en 1 clic</button>
+    <div class="row">
+      <button id="btnBeforeAfter">Avant / Après</button>
+      <button id="btnBatch">Traiter un dossier…</button>
+    </div>
+  </section>
+
+  <nav id="tabs"></nav>
+  <main id="panels"></main>
+
+  <footer>
+    <div id="message"></div>
+    <div id="progress" class="hidden"><div class="bar"></div></div>
+  </footer>
+    <script>
+  (function () {
+    // Les fichiers du panneau sont lus dans %LOCALAPPDATA%\EclatRetouche\cep s'ils existent :
+    // une mise à jour du dossier suffit, sans réinstaller l'extension.
+    var base = '';
+    try {
+      var p = require('path'), fs = require('fs');
+      var root = process.platform === 'darwin'
+        ? p.join(require('os').homedir(), 'Library', 'Application Support', 'EclatRetouche')
+        : p.join(process.env.LOCALAPPDATA, 'EclatRetouche');
+      var d = p.join(root, 'cep');
+      if (fs.existsSync(p.join(d, 'main.js'))) { var u = d.replace(/\\/g, '/'); base = 'file://' + (u.charAt(0) === '/' ? '' : '/') + encodeURI(u) + '/'; }
+      window.ECLAT_CEP_DIR = fs.existsSync(d) ? d : null;
+    } catch (e) { base = ''; }
+    if (base) document.getElementById('css').href = base + 'styles.css?' + Date.now();
+    function load(src, next) {
+      var s = document.createElement('script');
+      s.src = base + src + (base ? '?' + Date.now() : '');
+      s.onload = next;
+      s.onerror = function () { if (base) { base = ''; load(src, next); } };
+      document.body.appendChild(s);
+    }
+    load('presets.js', function () { load('main.js', function () {}); });
+  })();
+  </script>
+</body>
+</html>

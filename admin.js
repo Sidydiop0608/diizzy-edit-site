@@ -6,6 +6,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const DEFAULT_MSG = 'Bonjour {nom} 👋\n\nMerci pour ton achat de Diizzy Edit (licence à vie) !\n\nVoici ta clé de licence :\n{cle}\n\nPour l’activer : ouvre Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle la clé dans l’écran « Licence » puis clique sur « Activer ».\n\nBesoin d’aide ? Réponds simplement à ce message.\n— Diizzy Studio';
 
+  const ESSAI_MSG = 'Salut 👋\n\nMerci de tester Diizzy Edit ! Voici ta clé d’essai gratuite, valable jusqu’au {fin} :\n\n{cle}\n\nPour l’activer : ouvre Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle la clé puis clique sur « Activer ».\n\nDis-moi ensuite ce qui marche bien, ce qui bug et ce que tu changerais 🙏\n— Diizzy Studio';
   let seed = null, sales = [], demandes = [], config = { prix: 15200, msg: '' }, visits = null, reqFilter = 'attente', last = null;
 
   // ---------------------------------------------------------------- utilitaires
@@ -19,7 +20,7 @@
   const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const msgTpl = () => (config.msg && config.msg.trim()) || DEFAULT_MSG;
   function waNumber(t) { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 9 && /^[37]/.test(d)) d = '221' + d; return d; }
-  const message = (s) => msgTpl().replace(/\{nom\}/g, s.nom).replace(/\{cle\}/g, s.cle).replace(/\{code\}/g, s.code === '*' ? 'tous tes ordinateurs' : s.code);
+  const message = (s) => (s.expire ? ESSAI_MSG.replace(/\{fin\}/g, finFr(s.expire)) : msgTpl()).replace(/\{nom\}/g, s.nom).replace(/\{cle\}/g, s.cle).replace(/\{code\}/g, s.code === '*' ? 'tous tes ordinateurs' : s.code);
   const waLink = (s) => 'https://wa.me/' + waNumber(s.tel) + '?text=' + encodeURIComponent(message(s));
   let regionNames = null; try { regionNames = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) { /* ancien navigateur */ }
   const flag = (cc) => /^[A-Z]{2}$/.test(cc) && cc !== 'XX' ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌍';
@@ -77,7 +78,7 @@
   }
 
   // ---------------------------------------------------------------- navigation
-  const TITLES = { dash: 'Tableau de bord', req: 'Demandes de licence', visits: 'Visiteurs', new: 'Nouvelle licence', sales: 'Ventes & clients', check: 'Vérifier une clé', settings: 'Réglages' };
+  const TITLES = { gift: 'Offrir un essai', dash: 'Tableau de bord', req: 'Demandes de licence', visits: 'Visiteurs', new: 'Nouvelle licence', sales: 'Ventes & clients', check: 'Vérifier une clé', settings: 'Réglages' };
   function go(v) {
     if (v === 'more') { $('#sheet').hidden = false; return; }
     $('#sheet').hidden = true;
@@ -87,6 +88,7 @@
     $('#viewTitle').textContent = TITLES[v];
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
     if (v === 'visits' && seed) loadVisits();
+    if (v === 'gift') { giftHint(); renderTesters(); }
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-view],[data-go]'); if (b) { e.preventDefault(); go(b.dataset.view || b.dataset.go); } });
@@ -206,43 +208,87 @@
   });
 
   // ---------------------------------------------------------------- nouvelle licence (manuelle)
+  const isEssai = () => false;   // les essais se font dans l'onglet « Offrir un essai »
+  function syncType() { /* rien : licences payantes uniquement ici */ }
+  // fin d'essai précise à la minute (heure UTC) : créé lundi 15h, 2 jours → mercredi 15h
+  const finEssai = (n) => new Date(Date.now() + Math.min(7, Math.max(1, +n || 2)) * 86400000).toISOString().slice(0, 16) + 'Z';
+  const finDate = (e) => new Date(String(e).length === 10 ? e + 'T23:59:59' : e);
+  const finFr = (e) => { const d = finDate(e); return isNaN(d) ? e : d.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(':', 'h'); };
+  const fini = (e) => finDate(e) < new Date();
+  const resteTxt = (e) => { const ms = finDate(e) - new Date(); if (ms <= 0) return 'Terminé'; const h = Math.ceil(ms / 3600000); return h <= 48 ? 'encore ' + h + ' h' : 'encore ' + Math.ceil(h / 24) + ' jours'; };
+
+  // ---------------------------------------------------------------- offrir un essai (onglet dédié)
+  const gDuree = () => (document.querySelector('input[name=gDuree]:checked') || {}).value || 2;
+  function giftHint() { $('#gHint').textContent = 'L’essai s’arrêtera tout seul ' + finFr(finEssai(gDuree())) + '.'; }
+  document.querySelectorAll('input[name=gDuree]').forEach((r) => r.addEventListener('change', giftHint));
+  let lastGift = null;
+  $('#giftForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $('#giftErr'); err.textContent = '';
+    const n = sales.filter((x) => x.expire).length + 1;
+    const nom = 'Testeur ' + n, tel = '', code = '*';
+    const btn = $('#giftBtn'); btn.disabled = true; btn.textContent = 'Création…';
+    try {
+      const expire = finEssai(gDuree());
+      const cle = await DZLicence.makeKey(seed, nom, tel, code, today(), expire);
+      const r = await api('POST', '/api/admin/vente', { nom, tel, prix: 0, pay: 'Offert', note: 'Essai ' + gDuree() + ' j', cle });
+      lastGift = r.vente; sales.unshift(lastGift); renderSales();
+      $('#gEmpty').hidden = true; $('#gBox').hidden = false;
+      $('#gFin').textContent = finFr(expire); $('#gKey').textContent = cle; $('#gWa').href = waLink(lastGift);
+      giftHint();
+      toast('🎁 Essai créé');
+    } catch (x) { err.textContent = x.message; }
+    btn.disabled = false; btn.textContent = '🎁 Offrir l’essai';
+  };
+  $('#gCopy').onclick = () => lastGift && copy(message(lastGift), 'Message');
+  function renderTesters() {
+    const t = sales.filter((x) => x.expire);
+    $('#testers').innerHTML = t.length ? t.map((x) => `<div class="tester"><span class="avatar">${esc(initials(x.nom))}</span><div class="item-main"><b>${esc(x.nom)}</b><small>${x.active ? 'Activé ' + dateHeure(x.active.le) + ' sur l’ordinateur <span class="mono">' + esc(x.active.code) + '</span>' : 'Pas encore activé'} · fin ${finFr(x.expire)}</small></div><span class="left ${fini(x.expire) ? 'off' : 'on'}">${resteTxt(x.expire)}</span>${fini(x.expire) ? '' : `<a class="icon-btn" href="${esc(waLink(x))}" target="_blank" rel="noopener" title="Renvoyer la clé sur WhatsApp">${IC.wa}</a>`}</div>`).join('')
+      : '<p class="muted small">Aucun testeur pour l’instant.</p>';
+  }
+
   $('#fCode').addEventListener('input', (e) => { const r = e.target.value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 12); e.target.value = (r.match(/.{1,4}/g) || []).join('-'); });
   $('#newForm').onsubmit = async (e) => {
     e.preventDefault();
     const err = $('#newErr'); err.textContent = '';
     const nom = $('#fNom').value.trim(), code = $('#fCode').value.trim();
     if (!nom) { err.textContent = 'Indique le nom du client.'; return; }
+    const essai = isEssai(), expire = essai ? finEssai() : undefined;
+    if (essai && !code) { err.textContent = 'Pour un essai, indique le code ordinateur du testeur (sinon la clé marcherait sur tous les ordinateurs).'; return; }
     if (code && !/^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(code)) { err.textContent = 'Le code ordinateur doit ressembler à 7F3A-91C2-0B5E (ou laisse vide).'; return; }
     const tel = $('#fTel').value.trim(), email = $('#fEmail').value.trim();
     const btn = $('#genBtn'); btn.disabled = true; btn.textContent = 'Création…';
     try {
-      const cle = await DZLicence.makeKey(seed, nom, tel || email, code || '*', today());
+      const cle = await DZLicence.makeKey(seed, nom, tel || email, code || '*', today(), expire);
       const r = await api('POST', '/api/admin/vente', { nom, tel, email, prix: +$('#fPrix').value || 0, pay: $('#fPay').value, ref: $('#fRef').value.trim(), note: $('#fNote').value.trim(), cle });
       last = r.vente; sales.unshift(last); renderSales();
       $('#resEmpty').hidden = true; $('#resBox').hidden = false;
       $('#resKey').textContent = cle; $('#resMsg').textContent = message(last); $('#waBtn').href = waLink(last);
-      $('#newForm').reset(); $('#fPrix').value = config.prix;
+      $('#newForm').reset(); $('#fPrix').value = config.prix; syncType();
       if (window.innerWidth < 1080) $('#result').scrollIntoView({ behavior: 'smooth' });
     } catch (x) { err.textContent = x.message; }
-    btn.disabled = false; btn.textContent = 'Créer la licence';
+    btn.disabled = false; syncType();
   };
   $('#copyKey').onclick = () => last && copy(last.cle, 'Clé');
   $('#copyMsg').onclick = () => last && copy(message(last), 'Message');
 
   // ---------------------------------------------------------------- ventes
-  function renderSales() { renderDashSales(); renderMonths(); renderRows(); if (visits) renderVisits(); }
+  function renderSales() { renderDashSales(); renderMonths(); renderRows(); renderTesters(); if (visits) renderVisits(); }
   function renderDashSales() {
+    const all = sales, paid = sales.filter((x) => !x.expire), nTest = all.length - paid.length;
+    { const sales = paid;
     const total = sales.reduce((s, x) => s + (+x.prix || 0), 0), ym = today().slice(0, 7);
     const mTot = sales.filter((x) => String(x.date).startsWith(ym)).reduce((s, x) => s + (+x.prix || 0), 0);
     $('#kSales').textContent = num(sales.length);
-    $('#kSalesSub').textContent = sales.length ? new Set(sales.map((x) => (x.tel || x.email || x.nom).toLowerCase())).size + ' clients' : 'aucune pour l’instant';
+    $('#kSalesSub').textContent = (sales.length ? new Set(sales.map((x) => (x.tel || x.email || x.nom).toLowerCase())).size + ' clients' : 'aucune pour l’instant') + (nTest ? ' · ' + nTest + (nTest > 1 ? ' testeurs' : ' testeur') : '');
     $('#kRev').textContent = fmt(total); $('#kMonth').textContent = fmt(mTot) + ' ce mois-ci';
     const now = new Date(), months = [];
     for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ k: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), l: MOIS[d.getMonth()], n: 0, v: 0 }); }
     sales.forEach((x) => { const m = months.find((m) => String(x.date).startsWith(m.k)); if (m) { m.n++; m.v += +x.prix || 0; } });
     const max = Math.max(1, ...months.map((m) => m.n));
     $('#bars').innerHTML = months.map((m, i) => `<div class="bar" title="${m.n} licence(s) · ${fmt(m.v)}"><b>${m.n || ''}</b><i style="height:${(m.n / max) * 100}%;animation-delay:${i * 60}ms"></i><span>${m.l}</span></div>`).join('');
-    $('#recent').innerHTML = sales.length ? sales.slice(0, 5).map((x) => `<div class="item"><span class="avatar">${esc(initials(x.nom))}</span><div class="item-main"><b>${esc(x.nom)}</b><small>${dateFr(x.date)} · ${esc(x.pay || '')}</small></div><span class="amount">${fmt(x.prix)}</span></div>`).join('')
+    }
+    $('#recent').innerHTML = all.length ? all.slice(0, 5).map((x) => `<div class="item"><span class="avatar">${esc(initials(x.nom))}</span><div class="item-main"><b>${esc(x.nom)}</b><small>${dateFr(x.date)} · ${x.expire ? 'Essai gratuit' : esc(x.pay || '')}</small></div><span class="amount">${x.expire ? 'Testeur' : fmt(x.prix)}</span></div>`).join('')
       : '<div class="empty"><p>Aucune vente pour l’instant.</p></div>';
   }
   function renderMonths() {
@@ -264,7 +310,7 @@
       <td>${esc(x.tel || '')}${x.tel && x.email ? '<br>' : ''}<small class="muted">${esc(x.email || '')}</small></td>
       <td><span class="mono">${x.code === '*' ? '<span class="pill">Tous</span>' : esc(x.code)}</span></td>
       <td class="amount">${fmt(x.prix)}</td>
-      <td><span class="pill">${esc(x.pay || '—')}</span>${x.ref ? `<br><small class="muted">${esc(x.ref)}</small>` : ''}</td>
+      <td>${x.expire ? `<span class="pill ${fini(x.expire) ? 'fini' : 'essai'}">${fini(x.expire) ? 'Essai terminé' : 'Essai → ' + finFr(x.expire)}</span>` : `<span class="pill">${esc(x.pay || '—')}</span>`}${x.ref ? `<br><small class="muted">${esc(x.ref)}</small>` : ''}</td>
       <td class="c-act"><div class="rowact">
         <button class="icon-btn" data-act="copy" title="Copier la clé">${IC.copy}</button>
         <a class="icon-btn" href="${esc(waLink(x))}" target="_blank" rel="noopener" title="Renvoyer la clé sur WhatsApp">${IC.wa}</a>
@@ -322,12 +368,13 @@
     out.innerHTML = `<div class="chk good"><span class="ok">✓ Clé authentique Diizzy Studio</span>
       <span>Client : <b>${esc(r.nom)}</b></span>${r.contact ? `<span>Contact : <b>${esc(r.contact)}</b></span>` : ''}
       <span>Ordinateur : <b>${r.code === '*' ? 'tous ses ordinateurs' : esc(r.code)}</b></span>
-      <span>Créée le : <b>${dateFr(r.date)}</b></span>
+      <span>Créée le : <b>${dateFr(r.date)}</b></span>${r.expire ? `<span>Type : <b>Essai gratuit jusqu’au ${finFr(r.expire)}${fini(r.expire) ? ' (terminé)' : ''}</b></span>` : '<span>Type : <b>Licence à vie</b></span>'}
       <span class="muted">${known ? 'Cette vente est dans ta liste.' : 'Cette clé n’est pas dans ta liste de ventes.'}</span></div>`;
   };
 
   // ---------------------------------------------------------------- réglages
-  function fillSettings() { $('#sPrix').value = config.prix; $('#sMsg').value = msgTpl(); if (!$('#fPrix').value) $('#fPrix').value = config.prix; }
+  function syncTypeSafe() { try { syncType(); } catch (e) { /* formulaire pas prêt */ } }
+  function fillSettings() { syncTypeSafe(); $('#sPrix').value = config.prix; $('#sMsg').value = msgTpl(); if (!$('#fPrix').value) $('#fPrix').value = config.prix; }
   $('#saveSet').onclick = async () => {
     let msg = $('#sMsg').value.trim() || DEFAULT_MSG; if (!msg.includes('{cle}')) msg += '\n\n{cle}';
     try { const r = await api('POST', '/api/admin/config', { prix: +$('#sPrix').value || 0, msg }); config = r.config; fillSettings(); renderRows(); const ok = $('#setOk'); ok.hidden = false; setTimeout(() => { ok.hidden = true; }, 2000); }

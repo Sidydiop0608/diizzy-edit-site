@@ -1,5 +1,5 @@
 // Espace admin : chaque requête doit être signée par la clé privée Diizzy Studio.
-import { db, visitsDb, json, fail, adminAuth, checkKey, clean, CODE_RE, rid, getConfig, sameOrigin, rateLimit } from '../lib/common.mjs';
+import { db, visitsDb, json, fail, adminAuth, checkKey, clean, CODE_RE, rid, getConfig, sameOrigin, rateLimit, sha256 } from '../lib/common.mjs';
 
 const readVentes = async (store) => (await store.get('ventes', { type: 'json' })) || [];
 const pub = (d) => { const { th, ...rest } = d; return rest; };
@@ -57,8 +57,15 @@ export default async (req, context) => {
   switch (action) {
     case 'ping': return json({ ok: true });
 
-    case 'donnees':
-      return json({ ok: true, ventes: await readVentes(store), demandes: await listDemandes(store), config: await getConfig() });
+    case 'donnees': {
+      const ventes = await readVentes(store);
+      // essais : sur quel ordinateur la clé a été activée
+      await Promise.all(ventes.filter((v) => v.expire).map(async (v) => {
+        const a = await store.get('activation/' + sha256(v.cle).slice(0, 32), { type: 'json' });
+        if (a) v.active = a;
+      }));
+      return json({ ok: true, ventes, demandes: await listDemandes(store), config: await getConfig() });
+    }
 
     case 'visites': {
       const j = Math.min(90, Math.max(7, Number(new URL(req.url).searchParams.get('jours')) || 30));
@@ -102,7 +109,7 @@ export default async (req, context) => {
       if (code !== '*' && !CODE_RE.test(code)) return fail('Code ordinateur invalide.');
       const ventes = await readVentes(store);
       if (ventes.some((v) => v.cle === lic.cle)) return fail('Cette licence est déjà enregistrée.');
-      const v = { id: rid(8), date: lic.date, nom: clean(b.nom, 80) || lic.nom, tel: clean(b.tel, 25), email: clean(b.email, 80), code, prix: Math.max(0, Number(b.prix) || 0), pay: clean(b.pay, 20), ref: clean(b.ref, 40), note: clean(b.note, 140), cle: lic.cle, source: 'admin' };
+      const v = { id: rid(8), date: lic.date, nom: clean(b.nom, 80) || lic.nom, tel: clean(b.tel, 25), email: clean(b.email, 80), code, prix: Math.max(0, Number(b.prix) || 0), pay: clean(b.pay, 20), ref: clean(b.ref, 40), note: clean(b.note, 140), cle: lic.cle, source: 'admin', ...(lic.expire ? { expire: lic.expire, prix: 0, pay: 'Offert' } : {}) };
       ventes.unshift(v); await store.setJSON('ventes', ventes);
       return json({ ok: true, vente: v });
     }
@@ -112,7 +119,7 @@ export default async (req, context) => {
       for (const x of (Array.isArray(b.ventes) ? b.ventes : []).slice(0, 5000)) {
         const lic = checkKey(x && x.cle); if (!lic) { bad++; continue; }
         if (known.has(lic.cle)) continue;
-        ventes.push({ id: rid(8), date: clean(x.date, 10) || lic.date, nom: clean(x.nom, 80) || lic.nom, tel: clean(x.tel, 25), email: clean(x.email, 80), code: lic.code, prix: Math.max(0, Number(x.prix) || 0), pay: clean(x.pay, 20), ref: clean(x.ref, 40), note: clean(x.note, 140), cle: lic.cle, source: 'import' });
+        ventes.push({ ...(lic.expire ? { expire: lic.expire } : {}), id: rid(8), date: clean(x.date, 10) || lic.date, nom: clean(x.nom, 80) || lic.nom, tel: clean(x.tel, 25), email: clean(x.email, 80), code: lic.code, prix: Math.max(0, Number(x.prix) || 0), pay: clean(x.pay, 20), ref: clean(x.ref, 40), note: clean(x.note, 140), cle: lic.cle, source: 'import' });
         known.add(lic.cle); n++;
       }
       ventes.sort((a, c) => String(c.date).localeCompare(String(a.date)));

@@ -80,9 +80,10 @@
     if (bytesToHex(pub) !== PUBLIC_KEY_HEX) throw new Error('mismatch');
     return seed;
   }
-  async function makeKey(seed, nom, contact, code, date) {
+  async function makeKey(seed, nom, contact, code, date, expire) {
     const clean = (s) => String(s || '').replace(/\|/g, ' ');
-    const msg = utf8(['v1', clean(nom), clean(contact), code || '*', date].join('|'));
+    const f = [expire ? 'v2' : 'v1', clean(nom), clean(contact), code || '*', date]; if (expire) f.push(expire);
+    const msg = utf8(f.join('|'));
     return PREFIX + b64u(cat(msg, await sign(seed, msg)));
   }
   async function checkKey(key) {
@@ -93,8 +94,9 @@
     const msg = raw.slice(0, -64), sig = raw.slice(-64);
     if (!(await verify(PUB, msg, sig))) return { ok: false, msg: 'Clé fausse : elle n’a pas été signée par Diizzy Studio.' };
     const parts = new TextDecoder().decode(msg).split('|');
-    if (parts.length !== 5 || parts[0] !== 'v1') return { ok: false, msg: 'Clé invalide.' };
-    return { ok: true, nom: parts[1], contact: parts[2], code: parts[3], date: parts[4] };
+    if (parts.length === 5 && parts[0] === 'v1') return { ok: true, nom: parts[1], contact: parts[2], code: parts[3], date: parts[4] };
+    if (parts.length === 6 && parts[0] === 'v2') return { ok: true, nom: parts[1], contact: parts[2], code: parts[3], date: parts[4], expire: parts[5] };
+    return { ok: false, msg: 'Clé invalide.' };
   }
 
   // Signature des requêtes admin : le serveur vérifie avec la clé publique (il n'a jamais la clé privée).

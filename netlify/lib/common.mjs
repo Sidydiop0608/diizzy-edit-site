@@ -33,8 +33,9 @@ export function checkKey(key) {
   const msg = raw.subarray(0, raw.length - 64), sig = raw.subarray(raw.length - 64);
   if (!verifySig(msg, sig)) return null;
   const p = msg.toString('utf8').split('|');
-  if (p.length !== 5 || p[0] !== 'v1') return null;
-  return { nom: p[1], contact: p[2], code: p[3], date: p[4], cle: key };
+  if (p.length === 5 && p[0] === 'v1') return { nom: p[1], contact: p[2], code: p[3], date: p[4], cle: key };
+  if (p.length === 6 && p[0] === 'v2' && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(p[5])) return { nom: p[1], contact: p[2], code: p[3], date: p[4], expire: p[5], cle: key };
+  return null;
 }
 
 // ---------------------------------------------------------------- authentification admin
