@@ -1,0 +1,9 @@
+{
+  "name": "diizzy-edit-site",
+  "private": true,
+  "type": "module",
+  "description": "Site de vente Diizzy Edit (Netlify) : pages statiques + fonctions serveur",
+  "dependencies": {
+    "@netlify/blobs": ">=8.1.0"
+  }
+}

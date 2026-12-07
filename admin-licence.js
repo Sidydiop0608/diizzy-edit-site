@@ -97,5 +97,13 @@
     return { ok: true, nom: parts[1], contact: parts[2], code: parts[3], date: parts[4] };
   }
 
-  root.DZLicence = { loadSeed, makeKey, checkKey, _test: { publicKey, sign, verify, hexToBytes, bytesToHex } };
+  // Signature des requêtes admin : le serveur vérifie avec la clé publique (il n'a jamais la clé privée).
+  async function authHeader(seed, method, path, body) {
+    const hb = new Uint8Array(await root.crypto.subtle.digest('SHA-256', utf8(body || '')));
+    const nonce = b64u(root.crypto.getRandomValues(new Uint8Array(16)));
+    const payload = utf8(JSON.stringify({ ts: Date.now(), n: nonce, m: method, p: path, h: bytesToHex(hb) }));
+    return 'DZ ' + b64u(payload) + '.' + b64u(await sign(seed, payload));
+  }
+
+  root.DZLicence = { loadSeed, makeKey, checkKey, authHeader, _test: { publicKey, sign, verify, hexToBytes, bytesToHex } };
 })(typeof window !== 'undefined' ? window : globalThis);

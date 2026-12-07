@@ -1,0 +1,97 @@
+/* Diizzy Edit — demande de licence et suivi automatique */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var LS = 'dz_demande';
+  var t0 = Date.now(), timer = null, current = null;
+  var store = {
+    get: function () { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } },
+    set: function (v) { try { v ? localStorage.setItem(LS, JSON.stringify(v)) : localStorage.removeItem(LS); } catch (e) { /* rien */ } }
+  };
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 2200); }
+  function copy(text, what) {
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast(what + ' copié ✓'); }, function () {
+      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(what + ' copié ✓'); } catch (e) { toast('Copie impossible'); } ta.remove();
+    });
+  }
+
+  // code ordinateur : format automatique XXXX-XXXX-XXXX
+  var code = $('#code');
+  function fmtCode(v) { var r = String(v || '').toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 12); return (r.match(/.{1,4}/g) || []).join('-'); }
+  code.addEventListener('input', function () { code.value = fmtCode(code.value); });
+  var params = new URLSearchParams(location.search);
+  if (params.get('code')) code.value = fmtCode(params.get('code'));
+
+  // ---------------------------------------------------------------- envoi
+  $('#form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('#err'); err.textContent = '';
+    var data = { nom: $('#nom').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(), code: code.value.trim(), pay: $('#pay').value, ref: $('#ref').value.trim(), site: $('#site').value, ms: Date.now() - t0 };
+    if (data.nom.length < 2) return showErr('Indique ton nom.', '#nom');
+    if (data.tel.replace(/\D/g, '').length < 8) return showErr('Indique ton numéro WhatsApp.', '#tel');
+    if (!/^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(data.code)) return showErr('Le code ordinateur doit ressembler à 7F3A-91C2-0B5E.', '#code');
+    if (data.ref.length < 3) return showErr('Indique la référence de ton paiement.', '#ref');
+    if (!$('#ok').checked) return showErr('Coche la case pour confirmer ton paiement.', '#ok');
+    var btn = $('#send'); btn.disabled = true; btn.textContent = 'Envoi…';
+    fetch('/api/demande', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, erreur: 'Serveur indisponible, réessaie dans un instant.' }; }); })
+      .then(function (r) {
+        btn.disabled = false; btn.textContent = 'Envoyer ma demande';
+        if (!r.ok) return showErr(r.erreur || 'Erreur, réessaie.');
+        var d = { id: r.id, t: r.t, numero: r.numero, nom: data.nom, code: data.code };
+        store.set(d);
+        history.replaceState(null, '', 'licence?id=' + encodeURIComponent(d.id) + '&t=' + encodeURIComponent(d.t));
+        showStatus(d);
+      })
+      .catch(function () { btn.disabled = false; btn.textContent = 'Envoyer ma demande'; showErr('Connexion impossible. Vérifie ton Internet et réessaie.'); });
+  });
+  function showErr(m, sel) { $('#err').textContent = m; if (sel) $(sel).focus(); }
+
+  // ---------------------------------------------------------------- suivi
+  function render(st, info) {
+    current = info;
+    $('#vForm').hidden = true; $('#vStatus').hidden = false;
+    $('#stNum').textContent = 'DEMANDE ' + (info.numero || '');
+    $('#stWait').hidden = st !== 'attente'; $('#stOk').hidden = st !== 'validee'; $('#stNo').hidden = st !== 'refusee';
+    var card = $('#stCard'); card.className = 'status-card ' + st;
+    if (st === 'attente') {
+      $('#stIcon').textContent = '⏳';
+      $('#stTitle').textContent = 'Paiement en cours de vérification';
+      $('#stText').textContent = 'Merci ' + (info.nom || '') + ' ! Diizzy Studio vérifie ton paiement. Ta clé apparaîtra ici automatiquement.';
+      var msg = 'Bonjour Diizzy Studio, j’ai payé ma licence Diizzy Edit. Ma demande : ' + (info.numero || '') + ' (code ordinateur ' + (info.code || '') + ').';
+      $('#waNotify').href = 'https://wa.me/221773344537?text=' + encodeURIComponent(msg);
+    } else if (st === 'validee') {
+      $('#stIcon').textContent = '✓';
+      $('#stTitle').textContent = 'Ta licence est prête !';
+      $('#stText').textContent = 'Licence à vie pour l’ordinateur ' + (info.code || '') + '.';
+      $('#stKey').textContent = info.cle || '';
+    } else {
+      $('#stIcon').textContent = '!';
+      $('#stTitle').textContent = 'Demande non validée';
+      $('#stText').textContent = (info.motif || 'Le paiement n’a pas été trouvé.') + ' Écris-nous sur WhatsApp pour régler ça.';
+    }
+  }
+  function poll(d) {
+    clearTimeout(timer);
+    fetch('/api/demande?id=' + encodeURIComponent(d.id) + '&t=' + encodeURIComponent(d.t), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) { if (/introuvable/i.test(r.erreur || '')) { store.set(null); render('refusee', { numero: d.numero, motif: 'Demande introuvable.' }); return; } }
+        else { render(r.statut, Object.assign({}, d, r)); if (r.statut !== 'attente') return; }
+        timer = setTimeout(function () { poll(d); }, document.hidden ? 60000 : 15000);
+      })
+      .catch(function () { timer = setTimeout(function () { poll(d); }, 30000); });
+  }
+  function showStatus(d) { render('attente', d); poll(d); window.scrollTo(0, 0); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && current && current.statut === 'attente') poll(current); });
+
+  $('#copyLink').onclick = function () { copy(location.href, 'Lien'); };
+  $('#copyKey').onclick = function () { if (current && current.cle) copy(current.cle, 'Clé'); };
+  $('#newReq').onclick = function () { clearTimeout(timer); store.set(null); history.replaceState(null, '', 'licence'); $('#vStatus').hidden = true; $('#vForm').hidden = false; current = null; };
+
+  // au chargement : lien de suivi ou demande gardée sur cet appareil
+  var id = params.get('id'), t = params.get('t'), saved = store.get();
+  if (id && t) showStatus({ id: id, t: t, numero: saved && saved.id === id ? saved.numero : '', nom: saved && saved.id === id ? saved.nom : '', code: saved && saved.id === id ? saved.code : '' });
+  else if (saved && saved.id && !params.get('code')) { history.replaceState(null, '', 'licence?id=' + encodeURIComponent(saved.id) + '&t=' + encodeURIComponent(saved.t)); showStatus(saved); }
+})();

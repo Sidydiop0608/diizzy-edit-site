@@ -14,18 +14,14 @@
 <body>
 
 <!-- =============== ÉCRAN DE CONNEXION =============== -->
-<section class="lock" id="lock" hidden>
+<section class="lock" id="lock">
   <div class="lock-card">
     <img src="img/logo-diizzy-edit-blanc.svg" alt="Diizzy Edit" class="lock-logo" width="120" height="60">
-    <h1 id="lockTitle">Espace admin</h1>
-    <p class="muted" id="lockText">Entre ton code admin.</p>
-    <form id="lockForm" autocomplete="off">
-      <input type="password" id="pin" class="input" placeholder="Code admin" minlength="4" required inputmode="text" autocomplete="off">
-      <input type="password" id="pin2" class="input" placeholder="Confirme le code" minlength="4" hidden autocomplete="off">
-      <button class="btn btn-amber btn-block" type="submit" id="lockBtn">Entrer</button>
-      <p class="err" id="lockErr" role="alert"></p>
-    </form>
-    <p class="tiny">Tes ventes restent enregistrées dans ce navigateur uniquement. Pense à faire une sauvegarde de temps en temps (Réglages).</p>
+    <h1>Espace admin</h1>
+    <p class="muted">Pour entrer, choisis ton fichier <b>cle_privee_diizzy.key</b>. C’est ta signature : sans lui, personne ne peut entrer, même avec ce lien.</p>
+    <label class="btn btn-amber btn-block filebtn" id="lockBtn">Choisir mon fichier de clé<input type="file" id="keyFile" accept=".key,.txt" hidden></label>
+    <p class="err" id="lockErr" role="alert"></p>
+    <p class="tiny">🔒 Le fichier est lu sur ton appareil uniquement. Il n’est jamais envoyé sur Internet ni enregistré.</p>
   </div>
 </section>
 
@@ -36,13 +32,15 @@
     <span class="side-tag">Admin</span>
     <nav class="side-nav" aria-label="Admin">
       <button data-view="dash" class="active"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z"/></svg><span>Tableau de bord</span></button>
+      <button data-view="req"><svg viewBox="0 0 24 24"><path d="M19 3h-4.18A3 3 0 0 0 12 1a3 3 0 0 0-2.82 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z"/></svg><span>Demandes</span><em class="badge" id="badgeSide" hidden>0</em></button>
+      <button data-view="visits"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Visiteurs</span></button>
       <button data-view="new"><svg viewBox="0 0 24 24"><path d="M12.65 10A6 6 0 1 0 12.65 14H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg><span>Nouvelle licence</span></button>
       <button data-view="sales"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05C16.19 13.89 17 15.02 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Ventes & clients</span></button>
       <button data-view="check"><svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z"/></svg><span>Vérifier une clé</span></button>
       <button data-view="settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58-1.92-3.32-2.39.96a7 7 0 0 0-1.63-.94L14.87 3.5h-3.84l-.36 2.68a7 7 0 0 0-1.63.94l-2.39-.96-1.92 3.32 2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.05.71 1.63.94l.36 2.68h3.84l.36-2.68a7 7 0 0 0 1.63-.94l2.39.96 1.92-3.32zM12.95 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span>Réglages</span></button>
     </nav>
     <div class="side-foot">
-      <div class="keystate" id="keyState"><span class="dot"></span><span>Clé vendeur non chargée</span></div>
+      <div class="keystate on" id="keyState"><span class="dot"></span><span>Connecté · signature active</span></div>
       <button class="link" id="logout">Se déconnecter</button>
     </div>
   </aside>
@@ -50,16 +48,21 @@
   <main class="main">
     <header class="top">
       <h1 id="viewTitle">Tableau de bord</h1>
-      <button class="btn btn-amber btn-sm" data-go="new">+ Nouvelle licence</button>
+      <div class="top-act"><button class="icon-btn" id="refresh" title="Actualiser"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></button><button class="btn btn-amber btn-sm" data-go="new">+ Nouvelle licence</button></div>
     </header>
 
     <!-- ---------- Tableau de bord ---------- -->
     <section class="view" id="v-dash">
+      <a class="alert" id="pendingAlert" data-go="req" hidden><span class="alert-dot"></span><span id="pendingText"></span><b>Voir →</b></a>
       <div class="kpis">
+        <div class="kpi"><span class="kpi-l">Visiteurs aujourd’hui</span><b id="kToday">–</b><small id="kLive">&nbsp;</small></div>
+        <div class="kpi"><span class="kpi-l">Visiteurs (30 jours)</span><b id="k30">–</b><small id="kViews">&nbsp;</small></div>
         <div class="kpi"><span class="kpi-l">Licences vendues</span><b id="kSales">0</b><small id="kSalesSub">&nbsp;</small></div>
-        <div class="kpi"><span class="kpi-l">Chiffre d’affaires</span><b id="kRev">0 F</b><small>en FCFA</small></div>
-        <div class="kpi"><span class="kpi-l">Ce mois-ci</span><b id="kMonth">0 F</b><small id="kMonthSub">&nbsp;</small></div>
-        <div class="kpi"><span class="kpi-l">Prix moyen</span><b id="kAvg">0 F</b><small>par licence</small></div>
+        <div class="kpi"><span class="kpi-l">Chiffre d’affaires</span><b id="kRev">0 F</b><small id="kMonth">&nbsp;</small></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Visiteurs des 30 derniers jours</h2><button class="link" data-go="visits">Détails →</button></div>
+        <div class="vbars" id="vbarsDash"></div>
       </div>
       <div class="grid2">
         <div class="card">
@@ -67,14 +70,53 @@
           <div class="bars" id="bars"></div>
         </div>
         <div class="card">
-          <div class="card-h"><h2>Paiements</h2></div>
-          <div id="payMix" class="paymix"></div>
+          <div class="card-h"><h2>D’où viennent les visiteurs</h2></div>
+          <div id="srcDash" class="paymix"></div>
         </div>
       </div>
       <div class="card">
         <div class="card-h"><h2>Dernières ventes</h2><button class="link" data-go="sales">Tout voir →</button></div>
         <div id="recent"></div>
       </div>
+    </section>
+
+    <!-- ---------- Demandes ---------- -->
+    <section class="view" id="v-req" hidden>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-f="attente">En attente <em id="cAtt">0</em></button>
+        <button class="tab" data-f="validee">Validées <em id="cVal">0</em></button>
+        <button class="tab" data-f="refusee">Refusées <em id="cRef">0</em></button>
+        <button class="tab" data-f="">Toutes</button>
+      </div>
+      <p class="muted small">Quand un client paie et remplit le formulaire « Obtenir ma licence », sa demande arrive ici. Vérifie le paiement dans ton application Wave, puis clique sur <b>Valider</b> : la clé est créée et s’affiche automatiquement chez le client.</p>
+      <div id="reqList" class="reqlist"></div>
+    </section>
+
+    <!-- ---------- Visiteurs ---------- -->
+    <section class="view" id="v-visits" hidden>
+      <div class="toolbar">
+        <select class="input" id="vRange"><option value="7">7 derniers jours</option><option value="30" selected>30 derniers jours</option><option value="90">90 derniers jours</option></select>
+        <button class="btn btn-ghost btn-sm" id="vRefresh">Actualiser</button>
+      </div>
+      <div class="kpis kpis6">
+        <div class="kpi"><span class="kpi-l">En ligne maintenant</span><b id="vLive">–</b><small>5 dernières minutes</small></div>
+        <div class="kpi"><span class="kpi-l">Aujourd’hui</span><b id="vToday">–</b><small id="vTodayViews">&nbsp;</small></div>
+        <div class="kpi"><span class="kpi-l">7 jours</span><b id="v7">–</b><small>visiteurs</small></div>
+        <div class="kpi"><span class="kpi-l">Sur la période</span><b id="vPer">–</b><small>visiteurs uniques / jour</small></div>
+        <div class="kpi"><span class="kpi-l">Pages vues</span><b id="vViews">–</b><small>sur la période</small></div>
+        <div class="kpi"><span class="kpi-l">Conversion</span><b id="vConv">–</b><small>demandes / visiteurs</small></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Visiteurs par jour</h2></div>
+        <div class="vbars" id="vbars"></div>
+      </div>
+      <div class="grid3">
+        <div class="card"><div class="card-h"><h2>Sources</h2></div><div id="vSrc" class="paymix"></div></div>
+        <div class="card"><div class="card-h"><h2>Pays</h2></div><div id="vCountry" class="paymix"></div></div>
+        <div class="card"><div class="card-h"><h2>Appareils</h2></div><div id="vDev" class="paymix"></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h2>Pages les plus vues</h2></div><div id="vPages" class="paymix"></div></div>
+      <p class="tiny">Mesure anonyme : pas de cookie, aucune adresse IP enregistrée. Les robots ne sont pas comptés.</p>
     </section>
 
     <!-- ---------- Nouvelle licence ---------- -->
@@ -157,12 +199,6 @@
     <section class="view" id="v-settings" hidden>
       <div class="grid2">
         <div class="card">
-          <div class="card-h"><h2>Clé vendeur</h2></div>
-          <p class="muted">Pour créer des licences, choisis le fichier <b>cle_privee_diizzy.key</b> (dans ton dossier vendeur). Il reste sur ton ordinateur : il n’est jamais envoyé sur Internet ni enregistré dans le site. Il faut le recharger à chaque visite.</p>
-          <label class="btn btn-amber filebtn">Choisir le fichier de clé<input type="file" id="keyFile" accept=".key,.txt" hidden></label>
-          <p class="err" id="keyErr" role="alert"></p>
-        </div>
-        <div class="card">
           <div class="card-h"><h2>Vente</h2></div>
           <label>Prix par défaut (FCFA)<input class="input" id="sPrix" type="number" min="0" step="100"></label>
           <label>Message envoyé au client
@@ -174,17 +210,21 @@
         </div>
         <div class="card">
           <div class="card-h"><h2>Sauvegarde</h2></div>
-          <p class="muted">Tes ventes sont gardées dans ce navigateur. Télécharge une sauvegarde régulièrement, et restaure-la sur un autre ordinateur ou téléphone si besoin.</p>
+          <p class="muted">Tes ventes sont enregistrées sur le serveur du site : tu les retrouves sur tous tes appareils. Tu peux aussi en télécharger une copie.</p>
           <div class="actions">
             <button class="btn btn-ghost btn-sm" id="backup">Télécharger la sauvegarde</button>
-            <label class="btn btn-ghost btn-sm filebtn">Restaurer<input type="file" id="restore" accept=".json" hidden></label>
+            <label class="btn btn-ghost btn-sm filebtn">Restaurer une sauvegarde<input type="file" id="restore" accept=".json" hidden></label>
           </div>
         </div>
         <div class="card">
-          <div class="card-h"><h2>Code admin</h2></div>
-          <label>Nouveau code<input class="input" id="newPin" type="password" minlength="4" autocomplete="new-password"></label>
-          <button class="btn btn-ghost btn-sm" id="savePin">Changer le code</button>
-          <span class="ok inline" id="pinOk" hidden>Code changé ✓</span>
+          <div class="card-h"><h2>Sécurité</h2></div>
+          <ul class="seclist">
+            <li>Connexion uniquement avec ton fichier de clé (aucun mot de passe à voler).</li>
+            <li>Chaque action admin est signée et ne peut servir qu’une fois.</li>
+            <li>Trop d’essais refusés = blocage de 15 minutes.</li>
+            <li>Les clés de licence sont liées à l’ordinateur du client.</li>
+          </ul>
+          <p class="tiny">Ne donne jamais ton fichier cle_privee_diizzy.key. Garde une copie sur une clé USB.</p>
         </div>
       </div>
     </section>
@@ -192,13 +232,21 @@
 
   <nav class="bottomnav" aria-label="Admin mobile">
     <button data-view="dash" class="active"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z"/></svg>Accueil</button>
+    <button data-view="req"><svg viewBox="0 0 24 24"><path d="M19 3h-4.18A3 3 0 0 0 12 1a3 3 0 0 0-2.82 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z"/></svg>Demandes<em class="badge" id="badgeBottom" hidden>0</em></button>
     <button data-view="new"><svg viewBox="0 0 24 24"><path d="M12.65 10A6 6 0 1 0 12.65 14H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>Licence</button>
-    <button data-view="sales"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05C16.19 13.89 17 15.02 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Ventes</button>
-    <button data-view="check"><svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z"/></svg>Vérifier</button>
-    <button data-view="settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58-1.92-3.32-2.39.96a7 7 0 0 0-1.63-.94L14.87 3.5h-3.84l-.36 2.68a7 7 0 0 0-1.63.94l-2.39-.96-1.92 3.32 2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.05.71 1.63.94l.36 2.68h3.84l.36-2.68a7 7 0 0 0 1.63-.94l2.39.96 1.92-3.32zM12.95 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Réglages</button>
+    <button data-view="visits"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Visiteurs</button>
+    <button data-view="more"><svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Plus</button>
   </nav>
 </div>
 
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in">
+    <button data-view="sales">Ventes & clients</button>
+    <button data-view="check">Vérifier une clé</button>
+    <button data-view="settings">Réglages</button>
+    <button id="logout2" class="danger">Se déconnecter</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="admin-licence.js"></script>

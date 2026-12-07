@@ -1,0 +1,50 @@
+// Demande de licence d'un client (après paiement) + suivi de la demande.
+import { db, json, fail, sha256, rid, clean, CODE_RE, sameOrigin, rateLimit, getConfig } from '../lib/common.mjs';
+
+export default async (req, context) => {
+  const store = db();
+
+  // ----- suivi : GET /api/demande?id=…&t=…
+  if (req.method === 'GET') {
+    if (!(await rateLimit(context, 'suivi', 240, 10))) return fail('Trop de vérifications, patiente quelques minutes.', 429);
+    const u = new URL(req.url), id = u.searchParams.get('id') || '', t = u.searchParams.get('t') || '';
+    if (!/^[A-Za-z0-9_-]{6,30}$/.test(id) || !t) return fail('Demande introuvable.', 404);
+    const d = await store.get('demande/' + id, { type: 'json' });
+    if (!d || d.th !== sha256(t)) return fail('Demande introuvable.', 404);
+    return json({ ok: true, id: d.id, numero: d.numero, statut: d.statut, nom: d.nom, code: d.code, cree: d.cree, cle: d.statut === 'validee' ? d.cle : undefined, motif: d.statut === 'refusee' ? d.motif : undefined });
+  }
+
+  if (req.method !== 'POST') return fail('Méthode non autorisée.', 405);
+  if (!sameOrigin(req)) return fail('Origine refusée.', 403);
+  let b; try { b = JSON.parse((await req.text()).slice(0, 4000)); } catch (e) { return fail('Formulaire illisible.'); }
+
+  // anti-robots : champ piège invisible + délai minimum de remplissage
+  if (b.site) return json({ ok: true, id: rid(6), t: rid(12) });
+  if (!(Number(b.ms) > 4000)) return fail('Merci de prendre le temps de remplir le formulaire.');
+  if (!(await rateLimit(context, 'demande', 5, 60))) return fail('Trop de demandes envoyées. Réessaie dans une heure ou écris-nous sur WhatsApp.', 429);
+
+  const nom = clean(b.nom, 80), tel = clean(b.tel, 25), email = clean(b.email, 80).toLowerCase();
+  const code = clean(b.code, 14).toUpperCase(), ref = clean(b.ref, 40), pay = clean(b.pay, 20);
+  if (nom.length < 2) return fail('Indique ton nom.');
+  if (tel.replace(/\D/g, '').length < 8) return fail('Indique ton numéro WhatsApp.');
+  if (email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) return fail('Adresse email invalide.');
+  if (!CODE_RE.test(code)) return fail('Le code ordinateur doit ressembler à 7F3A-91C2-0B5E (tu le trouves dans Diizzy Edit).');
+  if (ref.length < 3) return fail('Indique la référence de ton paiement Wave (ou ton numéro qui a payé).');
+  if (!['Wave', 'Orange Money', 'Free Money', 'Autre'].includes(pay)) return fail('Moyen de paiement inconnu.');
+
+  // même ordinateur + même paiement déjà envoyé → pas de doublon
+  const { blobs } = await store.list({ prefix: 'demande/' });
+  for (const k of blobs.slice(-200)) {
+    const x = await store.get(k.key, { type: 'json' });
+    if (x && x.statut !== 'refusee' && x.code === code && x.ref.toLowerCase() === ref.toLowerCase()) return fail('Cette demande a déjà été envoyée (' + x.numero + '). Utilise ton lien de suivi ou écris-nous sur WhatsApp.', 409);
+  }
+
+  const id = rid(9), t = rid(18), cfg = await getConfig();
+  const n = (Number(await store.get('config/compteur')) || 0) + 1;
+  await store.set('config/compteur', String(n));
+  const d = { id, numero: 'DZ-' + String(n).padStart(4, '0'), th: sha256(t), cree: new Date().toISOString(), statut: 'attente', nom, tel, email, code, ref, pay, montant: cfg.prix };
+  await store.setJSON('demande/' + id, d);
+  return json({ ok: true, id, t, numero: d.numero });
+};
+
+export const config = { path: '/api/demande' };
