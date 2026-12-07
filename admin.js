@@ -4,9 +4,9 @@
   'use strict';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
-  const DEFAULT_MSG = 'Bonjour {nom} 👋\n\nMerci pour ton achat de Diizzy Edit (licence à vie) !\n\nVoici ta clé de licence :\n{cle}\n\nPour l’activer : ouvre Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle la clé dans l’écran « Licence » puis clique sur « Activer ».\n\nBesoin d’aide ? Réponds simplement à ce message.\n— Diizzy Studio';
+  const DEFAULT_MSG = 'Bonjour {nom} 👋\n\nMerci pour ton achat de Diizzy Edit (licence à vie) !\n\n🔑 Ton code d’activation : {cle}\n\nPour l’activer : ouvre Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle le code puis clique sur « Activer » (avec Internet).\n\nBesoin d’aide ? Réponds simplement à ce message.\n— Diizzy Studio';
 
-  const ESSAI_MSG = 'Salut 👋\n\nVoici ton accès gratuit pour tester Diizzy Edit, mon plugin de retouche pour Photoshop. Valable jusqu’au {fin}.\n\n🔑 Ta clé d’activation :\n{cle}\n\n⬇️ Télécharge le plugin et suis les étapes ici :\n{lien}\n\nUne fois installé : Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle la clé et clique sur « Activer » (avec Internet).\n\nDis-moi ensuite ce qui marche bien, ce qui bug et ce que tu changerais 🙏\n— Diizzy Studio';
+  const ESSAI_MSG = 'Salut 👋\n\nVoici ton accès gratuit pour tester Diizzy Edit, mon plugin de retouche pour Photoshop (valable jusqu’au {fin}).\n\n👉 Télécharge le plugin et suis les étapes ici :\n{lien}\n\n🔑 Ton code d’activation : {cle}\n\nDis-moi ensuite ce qui marche bien, ce qui bug et ce que tu changerais 🙏\n— Diizzy Studio';
   let seed = null, sales = [], demandes = [], config = { prix: 15200, msg: '' }, visits = null, reqFilter = 'attente', last = null;
 
   // ---------------------------------------------------------------- utilitaires
@@ -20,8 +20,8 @@
   const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const msgTpl = () => (config.msg && config.msg.trim()) || DEFAULT_MSG;
   function waNumber(t) { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 9 && /^[37]/.test(d)) d = '221' + d; return d; }
-  const message = (s) => (s.expire ? ESSAI_MSG.replace(/\{fin\}/g, finFr(s.expire)).replace(/\{lien\}/g, lienEssai(s.cle)) : msgTpl()).replace(/\{nom\}/g, s.nom).replace(/\{cle\}/g, s.cle).replace(/\{code\}/g, s.code === '*' ? 'tous tes ordinateurs' : s.code);
-  const lienEssai = (cle) => location.origin + '/essai#' + cle;
+  const message = (s) => (s.expire ? ESSAI_MSG.replace(/\{fin\}/g, finFr(s.expire)).replace(/\{lien\}/g, lienEssai(s)) : msgTpl()).replace(/\{nom\}/g, s.nom).replace(/\{cle\}/g, s.court || s.cle).replace(/\{code\}/g, s.code === '*' ? 'tous tes ordinateurs' : s.code);
+  const lienEssai = (s) => location.origin + '/essai#' + (s.court || s.cle);
   const waLink = (s) => 'https://wa.me/' + waNumber(s.tel) + '?text=' + encodeURIComponent(message(s));
   let regionNames = null; try { regionNames = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) { /* ancien navigateur */ }
   const flag = (cc) => /^[A-Z]{2}$/.test(cc) && cc !== 'XX' ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌍';
@@ -181,7 +181,7 @@
     const b = e.target.closest('[data-a]'); if (!b) return;
     const card = b.closest('.req'), d = demandes.find((x) => x.id === card.dataset.id); if (!d) return;
     const a = b.dataset.a;
-    if (a === 'copier') return copy(d.cle, 'Clé');
+    if (a === 'copier') return copy(d.court || d.cle, 'Code');
     if (a === 'refuser') {
       if (card.querySelector('.req-refuse')) return;
       const box = document.createElement('div'); box.className = 'req-refuse';
@@ -235,15 +235,13 @@
       const r = await api('POST', '/api/admin/vente', { nom, tel, prix: 0, pay: 'Offert', note: 'Essai ' + gDuree() + ' j', cle });
       lastGift = r.vente; sales.unshift(lastGift); renderSales();
       $('#gEmpty').hidden = true; $('#gBox').hidden = false;
-      $('#gFin').textContent = finFr(expire); $('#gKey').textContent = cle; $('#gLink').textContent = lienEssai(cle); $('#gWa').href = waLink(lastGift);
+      $('#gFin').textContent = finFr(expire); $('#gCode').textContent = lastGift.court || cle; $('#gLink').textContent = lienEssai(lastGift); $('#gWa').href = waLink(lastGift);
       giftHint();
       toast('🎁 Essai créé');
     } catch (x) { err.textContent = x.message; }
     btn.disabled = false; btn.textContent = '🎁 Offrir l’essai';
   };
-  $('#gCopy').onclick = () => lastGift && copy(message(lastGift), 'Message');
-  $('#gCopyKey').onclick = () => lastGift && copy(lastGift.cle, 'Clé');
-  $('#gCopyLink').onclick = () => lastGift && copy(lienEssai(lastGift.cle), 'Lien');
+  $('#gCopy').onclick = () => lastGift && copy('Code d’activation : ' + (lastGift.court || lastGift.cle) + '\nTéléchargement : ' + lienEssai(lastGift), 'Code et lien');
   function renderTesters() {
     const t = sales.filter((x) => x.expire);
     $('#testers').innerHTML = t.length ? t.map((x) => `<div class="tester"><span class="avatar">${esc(initials(x.nom))}</span><div class="item-main"><b>${esc(x.nom)}</b><small>${x.active ? 'Activé ' + dateHeure(x.active.le) + ' sur l’ordinateur <span class="mono">' + esc(x.active.code) + '</span>' : 'Pas encore activé'} · fin ${finFr(x.expire)}</small></div><span class="left ${fini(x.expire) ? 'off' : 'on'}">${resteTxt(x.expire)}</span>${fini(x.expire) ? '' : `<a class="icon-btn" href="${esc(waLink(x))}" target="_blank" rel="noopener" title="Renvoyer la clé sur WhatsApp">${IC.wa}</a>`}</div>`).join('')
@@ -266,13 +264,13 @@
       const r = await api('POST', '/api/admin/vente', { nom, tel, email, prix: +$('#fPrix').value || 0, pay: $('#fPay').value, ref: $('#fRef').value.trim(), note: $('#fNote').value.trim(), cle });
       last = r.vente; sales.unshift(last); renderSales();
       $('#resEmpty').hidden = true; $('#resBox').hidden = false;
-      $('#resKey').textContent = cle; $('#resMsg').textContent = message(last); $('#waBtn').href = waLink(last);
+      $('#resKey').textContent = last.court || cle; $('#resMsg').textContent = message(last); $('#waBtn').href = waLink(last);
       $('#newForm').reset(); $('#fPrix').value = config.prix; syncType();
       if (window.innerWidth < 1080) $('#result').scrollIntoView({ behavior: 'smooth' });
     } catch (x) { err.textContent = x.message; }
     btn.disabled = false; syncType();
   };
-  $('#copyKey').onclick = () => last && copy(last.cle, 'Clé');
+  $('#copyKey').onclick = () => last && copy(last.court || last.cle, 'Code');
   $('#copyMsg').onclick = () => last && copy(message(last), 'Message');
 
   // ---------------------------------------------------------------- ventes
@@ -326,7 +324,7 @@
   $('#rows').onclick = async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const id = b.closest('tr').dataset.id, x = sales.find((s) => s.id === id); if (!x) return;
-    if (b.dataset.act === 'copy') return copy(x.cle, 'Clé');
+    if (b.dataset.act === 'copy') return copy(x.court || x.cle, 'Code');
     if (b.dataset.act === 'del') {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.style.borderColor = 'var(--bad)'; b.style.color = 'var(--bad)'; toast('Clique encore pour supprimer (la clé du client reste valable)'); setTimeout(() => { b.dataset.sure = ''; b.style.cssText = ''; }, 3000); return; }
       try { await api('POST', '/api/admin/supprimer', { id }); sales = sales.filter((s) => s.id !== id); renderSales(); toast('Vente supprimée'); } catch (z) { toast(z.message); }

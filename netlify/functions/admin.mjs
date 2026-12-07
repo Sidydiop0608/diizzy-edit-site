@@ -1,5 +1,5 @@
 // Espace admin : chaque requête doit être signée par la clé privée Diizzy Studio.
-import { db, visitsDb, json, fail, adminAuth, checkKey, clean, CODE_RE, rid, getConfig, sameOrigin, rateLimit, sha256 } from '../lib/common.mjs';
+import { db, visitsDb, json, fail, adminAuth, checkKey, clean, CODE_RE, rid, getConfig, sameOrigin, rateLimit, sha256, makeCourt } from '../lib/common.mjs';
 
 const readVentes = async (store) => (await store.get('ventes', { type: 'json' })) || [];
 const pub = (d) => { const { th, ...rest } = d; return rest; };
@@ -79,11 +79,11 @@ export default async (req, context) => {
       const lic = checkKey(b.cle);
       if (!lic) return fail('Clé de licence invalide.');
       if (lic.code !== d.code) return fail('La clé ne correspond pas au code ordinateur du client.');
-      d.statut = 'validee'; d.cle = lic.cle; d.valide = new Date().toISOString();
+      d.statut = 'validee'; d.cle = lic.cle; d.court = await makeCourt(lic.cle); d.valide = new Date().toISOString();
       d.montant = Number(b.montant) >= 0 ? Number(b.montant) : d.montant;
       await store.setJSON('demande/' + d.id, d);
       const ventes = await readVentes(store);
-      ventes.unshift({ id: rid(8), date: lic.date, nom: d.nom, tel: d.tel, email: d.email, code: d.code, prix: d.montant, pay: d.pay, ref: d.ref, note: 'Demande ' + d.numero, cle: lic.cle, source: 'site' });
+      ventes.unshift({ id: rid(8), date: lic.date, nom: d.nom, tel: d.tel, email: d.email, code: d.code, prix: d.montant, pay: d.pay, ref: d.ref, note: 'Demande ' + d.numero, cle: lic.cle, court: d.court, source: 'site' });
       await store.setJSON('ventes', ventes);
       return json({ ok: true, demande: pub(d) });
     }
@@ -110,6 +110,7 @@ export default async (req, context) => {
       const ventes = await readVentes(store);
       if (ventes.some((v) => v.cle === lic.cle)) return fail('Cette licence est déjà enregistrée.');
       const v = { id: rid(8), date: lic.date, nom: clean(b.nom, 80) || lic.nom, tel: clean(b.tel, 25), email: clean(b.email, 80), code, prix: Math.max(0, Number(b.prix) || 0), pay: clean(b.pay, 20), ref: clean(b.ref, 40), note: clean(b.note, 140), cle: lic.cle, source: 'admin', ...(lic.expire ? { expire: lic.expire, prix: 0, pay: 'Offert' } : {}) };
+      v.court = await makeCourt(lic.cle);
       ventes.unshift(v); await store.setJSON('ventes', ventes);
       return json({ ok: true, vente: v });
     }

@@ -65,7 +65,7 @@
       $('#stIcon').textContent = '✓';
       $('#stTitle').textContent = 'Ta licence est prête !';
       $('#stText').textContent = 'Licence à vie pour l’ordinateur ' + (info.code || '') + '.';
-      $('#stKey').textContent = info.cle || '';
+      $('#stKey').textContent = info.court || info.cle || '';
     } else {
       $('#stIcon').textContent = '!';
       $('#stTitle').textContent = 'Demande non validée';
@@ -87,7 +87,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden && current && current.statut === 'attente') poll(current); });
 
   $('#copyLink').onclick = function () { copy(location.href, 'Lien'); };
-  $('#copyKey').onclick = function () { if (current && current.cle) copy(current.cle, 'Clé'); };
+  $('#copyKey').onclick = function () { if (current && (current.court || current.cle)) copy(current.court || current.cle, 'Code'); };
   $('#newReq').onclick = function () { clearTimeout(timer); store.set(null); history.replaceState(null, '', 'licence'); $('#vStatus').hidden = true; $('#vForm').hidden = false; current = null; };
 
   // au chargement : lien de suivi ou demande gardée sur cet appareil

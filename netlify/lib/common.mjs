@@ -83,3 +83,27 @@ export async function getConfig() { return Object.assign({}, DEFAULT_CONFIG, (aw
 
 export const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 export const CODE_RE = /^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/;
+
+// ---------------------------------------------------------------- codes courts (ex. DZ-K7QM-4XPA-9TRW)
+// Le code court n'est qu'une étiquette : il renvoie vers la vraie clé signée, gardée sur le serveur.
+const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const COURT_RE = /^DZ-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+export function normCourt(s) {
+  const r = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^DZ/, '');
+  if (r.length !== 12) return '';
+  const c = 'DZ-' + r.slice(0, 4) + '-' + r.slice(4, 8) + '-' + r.slice(8);
+  return COURT_RE.test(c) ? c : '';
+}
+export async function makeCourt(cle) {
+  const store = db();
+  for (let i = 0; i < 6; i++) {
+    let r = ''; for (let j = 0; j < 12; j++) r += ALPHA[crypto.randomInt(ALPHA.length)];
+    const c = 'DZ-' + r.slice(0, 4) + '-' + r.slice(4, 8) + '-' + r.slice(8);
+    if (!(await store.get('code/' + c))) { await store.setJSON('code/' + c, { cle, cree: new Date().toISOString() }); return c; }
+  }
+  throw new Error('Impossible de créer un code court.');
+}
+export async function cleDuCourt(c) {
+  const x = await db().get('code/' + c, { type: 'json' });
+  return x ? x.cle : null;
+}

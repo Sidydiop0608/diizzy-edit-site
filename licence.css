@@ -89,3 +89,5 @@ input:focus, select:focus { outline: none; border-color: var(--amber); }
 #vOk .keybox { font-size: 13px; }
 #vOk .step-body .btn { justify-self: start; }
 @media (max-width: 640px) { #vOk .step-body .btn, .feedback .btn { width: 100%; } }
+
+#vOk .keybox.short, #stKey { text-align: center; font-size: clamp(20px, 5vw, 26px); letter-spacing: 2px; color: var(--amber); font-weight: 700; }

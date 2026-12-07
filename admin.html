@@ -155,7 +155,7 @@
           </div>
           <div id="resBox" hidden>
             <p class="ok">✓ Licence créée et enregistrée</p>
-            <div class="keybox mono" id="resKey"></div>
+            <div class="keybox mono access-code" id="resKey"></div>
             <div class="actions">
               <button class="btn btn-ghost btn-sm" id="copyKey">Copier la clé</button>
               <button class="btn btn-ghost btn-sm" id="copyMsg">Copier le message</button>
@@ -172,7 +172,7 @@
       <div class="grid2 grid-new">
         <form class="card" id="giftForm" autocomplete="off">
           <div class="card-h"><h2>Offrir un essai gratuit</h2></div>
-          <p class="muted small">Choisis la durée, clique sur le bouton, puis envoie à ton testeur sur WhatsApp sa <b>clé d’activation</b> et le <b>lien pour télécharger</b> le plugin. À la fin de l’essai, le plugin <b>s’arrête tout seul</b> : pour continuer, il devra acheter la licence à vie.</p>
+          <p class="muted small">Choisis la durée, clique sur le bouton, puis envoie à ton testeur sur WhatsApp son <b>code d’activation</b> (court) et le <b>lien pour télécharger</b> le plugin, en un seul message. À la fin de l’essai, le plugin <b>s’arrête tout seul</b> : pour continuer, il devra acheter la licence à vie.</p>
           <div class="durees" role="radiogroup" aria-label="Durée de l’essai">
             <label class="seg-opt"><input type="radio" name="gDuree" value="1"><span><b>1 jour</b><small>24 h</small></span></label>
             <label class="seg-opt"><input type="radio" name="gDuree" value="2" checked><span><b>2 jours</b><small>48 h</small></span></label>
@@ -185,23 +185,21 @@
         </form>
 
         <div class="card result">
-          <div class="card-h"><h2>Sa clé et son lien</h2></div>
+          <div class="card-h"><h2>Son accès d’essai</h2></div>
           <div class="empty" id="gEmpty">
             <svg viewBox="0 0 24 24"><path d="M20 7h-2.18A3 3 0 0 0 12 3.4 3 3 0 0 0 6.18 7H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8h1a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-5-2a1 1 0 1 1 0 2h-2V6a1 1 0 0 1 1-1zM9 5a1 1 0 0 1 1 1v1H9a1 1 0 0 1 0-2zm2 15H7v-8h4zm0-10H5V9h6zm6 10h-4v-8h4zm2-10h-6V9h6z"/></svg>
             <p>Choisis la durée puis clique sur « Offrir l’essai ».</p>
           </div>
           <div id="gBox" hidden>
             <p class="ok">✓ Essai créé · fin le <span id="gFin"></span></p>
-            <p class="lbl">🔑 Clé d’activation</p>
-            <div class="keybox mono" id="gKey"></div>
-            <p class="lbl">⬇️ Lien de téléchargement</p>
-            <div class="keybox mono linkbox" id="gLink"></div>
-            <a class="btn btn-wa btn-block" id="gWa" target="_blank" rel="noopener">Envoyer la clé + le lien sur WhatsApp</a>
-            <div class="actions">
-              <button class="btn btn-ghost btn-sm" id="gCopyKey">Copier la clé</button>
-              <button class="btn btn-ghost btn-sm" id="gCopyLink">Copier le lien</button>
-              <button class="btn btn-ghost btn-sm" id="gCopy">Copier tout le message</button>
+            <div class="access">
+              <span class="access-l">Code d’activation</span>
+              <b class="access-code mono" id="gCode"></b>
+              <span class="access-l">Téléchargement + installation</span>
+              <span class="access-link mono" id="gLink"></span>
             </div>
+            <a class="btn btn-wa btn-block" id="gWa" target="_blank" rel="noopener">Envoyer sur WhatsApp</a>
+            <button class="btn btn-ghost btn-sm btn-block" id="gCopy">Copier le code et le lien</button>
           </div>
         </div>
       </div>

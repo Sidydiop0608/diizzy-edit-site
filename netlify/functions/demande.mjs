@@ -11,7 +11,7 @@ export default async (req, context) => {
     if (!/^[A-Za-z0-9_-]{6,30}$/.test(id) || !t) return fail('Demande introuvable.', 404);
     const d = await store.get('demande/' + id, { type: 'json' });
     if (!d || d.th !== sha256(t)) return fail('Demande introuvable.', 404);
-    return json({ ok: true, id: d.id, numero: d.numero, statut: d.statut, nom: d.nom, code: d.code, cree: d.cree, cle: d.statut === 'validee' ? d.cle : undefined, motif: d.statut === 'refusee' ? d.motif : undefined });
+    return json({ ok: true, id: d.id, numero: d.numero, statut: d.statut, nom: d.nom, code: d.code, cree: d.cree, cle: d.statut === 'validee' ? d.cle : undefined, court: d.statut === 'validee' ? d.court : undefined, motif: d.statut === 'refusee' ? d.motif : undefined });
   }
 
   if (req.method !== 'POST') return fail('Méthode non autorisée.', 405);
