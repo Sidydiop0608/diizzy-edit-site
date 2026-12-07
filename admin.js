@@ -6,7 +6,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const DEFAULT_MSG = 'Bonjour {nom} 👋\n\nMerci pour ton achat de Diizzy Edit (licence à vie) !\n\nVoici ta clé de licence :\n{cle}\n\nPour l’activer : ouvre Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle la clé dans l’écran « Licence » puis clique sur « Activer ».\n\nBesoin d’aide ? Réponds simplement à ce message.\n— Diizzy Studio';
 
-  const ESSAI_MSG = 'Salut 👋\n\nVoici ton accès gratuit pour tester Diizzy Edit, mon plugin de retouche pour Photoshop. Il est valable jusqu’au {fin}.\n\nOuvre ce lien : tu y trouveras le plugin à télécharger, comment l’installer et ta clé d’activation 👇\n{lien}\n\nDis-moi ensuite ce qui marche bien, ce qui bug et ce que tu changerais 🙏\n— Diizzy Studio';
+  const ESSAI_MSG = 'Salut 👋\n\nVoici ton accès gratuit pour tester Diizzy Edit, mon plugin de retouche pour Photoshop. Valable jusqu’au {fin}.\n\n🔑 Ta clé d’activation :\n{cle}\n\n⬇️ Télécharge le plugin et suis les étapes ici :\n{lien}\n\nUne fois installé : Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle la clé et clique sur « Activer » (avec Internet).\n\nDis-moi ensuite ce qui marche bien, ce qui bug et ce que tu changerais 🙏\n— Diizzy Studio';
   let seed = null, sales = [], demandes = [], config = { prix: 15200, msg: '' }, visits = null, reqFilter = 'attente', last = null;
 
   // ---------------------------------------------------------------- utilitaires
@@ -235,13 +235,15 @@
       const r = await api('POST', '/api/admin/vente', { nom, tel, prix: 0, pay: 'Offert', note: 'Essai ' + gDuree() + ' j', cle });
       lastGift = r.vente; sales.unshift(lastGift); renderSales();
       $('#gEmpty').hidden = true; $('#gBox').hidden = false;
-      $('#gFin').textContent = finFr(expire); $('#gKey').textContent = lienEssai(cle); $('#gWa').href = waLink(lastGift);
+      $('#gFin').textContent = finFr(expire); $('#gKey').textContent = cle; $('#gLink').textContent = lienEssai(cle); $('#gWa').href = waLink(lastGift);
       giftHint();
       toast('🎁 Essai créé');
     } catch (x) { err.textContent = x.message; }
     btn.disabled = false; btn.textContent = '🎁 Offrir l’essai';
   };
-  $('#gCopy').onclick = () => lastGift && copy(lienEssai(lastGift.cle), 'Lien');
+  $('#gCopy').onclick = () => lastGift && copy(message(lastGift), 'Message');
+  $('#gCopyKey').onclick = () => lastGift && copy(lastGift.cle, 'Clé');
+  $('#gCopyLink').onclick = () => lastGift && copy(lienEssai(lastGift.cle), 'Lien');
   function renderTesters() {
     const t = sales.filter((x) => x.expire);
     $('#testers').innerHTML = t.length ? t.map((x) => `<div class="tester"><span class="avatar">${esc(initials(x.nom))}</span><div class="item-main"><b>${esc(x.nom)}</b><small>${x.active ? 'Activé ' + dateHeure(x.active.le) + ' sur l’ordinateur <span class="mono">' + esc(x.active.code) + '</span>' : 'Pas encore activé'} · fin ${finFr(x.expire)}</small></div><span class="left ${fini(x.expire) ? 'off' : 'on'}">${resteTxt(x.expire)}</span>${fini(x.expire) ? '' : `<a class="icon-btn" href="${esc(waLink(x))}" target="_blank" rel="noopener" title="Renvoyer la clé sur WhatsApp">${IC.wa}</a>`}</div>`).join('')
