@@ -45,7 +45,7 @@
     <div class="wrap hero-grid">
       <div class="hero-text">
         <span class="badge reveal">PLUGIN PHOTOSHOP · RETOUCHE IA</span>
-        <h1 class="reveal" style="--d:.08s">La retouche beauté, en quelques clics, sans perdre <span class="hl">beaucoup de temps.</span></h1>
+        <h1 class="reveal" style="--d:.08s">La retouche beauté, en quelques clics, sans perdre <span class="hl"><span>beaucoup de temps.</span></span></h1>
         <p class="lead reveal" style="--d:.16s">Un plugin qui facilite vos retouches photo et vous fait gagner un temps précieux. Optimisez votre workflow et obtenez des résultats professionnels plus rapidement !</p>
         <div class="hero-actions reveal" style="--d:.24s">
           <a href="#tarif" class="btn btn-amber btn-lg">Licence à vie 15.000 FCFA</a>
@@ -59,9 +59,12 @@
       </div>
 
       <div class="hero-visual reveal" style="--d:.15s">
-        <figure class="hero-photo">
-          <img src="img/hero-avant-apres.jpg" width="915" height="945" alt="Portrait avant et après retouche avec Diizzy Edit" fetchpriority="high">
-        </figure>
+        <div class="photo-frame">
+          <figure class="hero-photo">
+            <img src="img/hero-avant-apres.jpg" width="915" height="945" alt="Portrait avant et après retouche avec Diizzy Edit" fetchpriority="high">
+            <span class="scan" aria-hidden="true"></span>
+          </figure>
+        </div>
 
         <!-- Panneau du plugin (reproduction animée) -->
         <div class="panel" aria-label="Aperçu du panneau Diizzy Edit dans Photoshop" role="img">
@@ -90,6 +93,13 @@
     </div>
     <a href="#avant-apres" class="scroll-hint" aria-label="Défiler vers l'avant / après"><span></span></a>
   </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>Peau</span><span>Séparation de fréquences</span><span>Dodge &amp; Burn</span><span>Visage</span><span>Vêtements</span><span>Cheveux</span><span>Arrière-plan</span><span>Couleurs</span><span>Rendu pro</span><span>Temps réel</span>
+      <span>Peau</span><span>Séparation de fréquences</span><span>Dodge &amp; Burn</span><span>Visage</span><span>Vêtements</span><span>Cheveux</span><span>Arrière-plan</span><span>Couleurs</span><span>Rendu pro</span><span>Temps réel</span>
+    </div>
+  </div>
 
   <!-- ===================================================== AVANT / APRÈS -->
   <section id="avant-apres" class="band">

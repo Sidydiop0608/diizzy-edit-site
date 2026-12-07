@@ -75,18 +75,23 @@ p { margin: 0; }
 .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
 .badge { display: inline-block; border: 1px solid rgba(242, 167, 16, 0.6); color: var(--amber); border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; letter-spacing: .4px; }
 .hero h1 { font-size: clamp(30px, 3.5vw, 48px); margin: 22px 0 20px; }
-.hl { color: var(--amber); background: linear-gradient(transparent 62%, rgba(242, 167, 16, .18) 62%); }
+.hl { color: var(--amber); position: relative; white-space: nowrap; }
+.hl::after { content: ""; position: absolute; left: 0; right: 0; bottom: .06em; height: .22em; background: rgba(242, 167, 16, .22); border-radius: 4px; transform: scaleX(0); transform-origin: left; transition: transform 1s var(--ease) .7s; z-index: -1; }
+.reveal.in .hl::after, .no-anim .hl::after { transform: scaleX(1); }
 .lead { font-size: clamp(16px, 1.45vw, 19px); text-align: justify; max-width: 34em; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 34px 0 22px; }
 .checks { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; }
 .checks li::before { content: "✓"; margin-right: 6px; color: var(--amber); font-weight: 700; }
 
-.hero-visual { position: relative; padding: 0 0 60px 60px; perspective: 1200px; }
-.hero-photo { margin: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .75); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .4s var(--ease); border: 1px solid rgba(255, 255, 255, .08); }
+.hero-visual { position: relative; padding: 0 0 150px 0; perspective: 1200px; }
+.photo-frame { position: relative; margin-left: 12%; border-radius: 24px; padding: 2px; background: conic-gradient(from var(--ang, 0deg), rgba(242, 167, 16, .9), rgba(16, 73, 90, .2) 25%, rgba(242, 167, 16, .15) 50%, rgba(16, 73, 90, .2) 75%, rgba(242, 167, 16, .9)); animation: spin 8s linear infinite; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .4s var(--ease); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8), 0 0 60px -20px rgba(242, 167, 16, .35); }
+.hero-photo { position: relative; margin: 0; border-radius: 22px; overflow: hidden; }
 .hero-photo img { width: 100%; }
+.scan { position: absolute; left: 0; right: 0; top: 0; height: 30%; background: linear-gradient(180deg, transparent, rgba(242, 167, 16, .16) 85%, rgba(255, 214, 120, .85) 99%, transparent); mix-blend-mode: screen; transform: translateY(-110%); animation: scan 5.5s var(--ease) infinite 1.2s; pointer-events: none; }
+@property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 
 /* panneau du plugin */
-.panel { position: absolute; left: 0; bottom: 0; width: min(300px, 62%); background: linear-gradient(165deg, #0B3E4C 0%, #052B34 45%, #031B21 100%); border: 1px solid rgba(242, 167, 16, .35); border-radius: 14px; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .8), 0 0 0 6px rgba(4, 34, 42, .55); padding: 0 12px 12px; font-size: 10px; color: var(--text); animation: float 6s ease-in-out infinite; }
+.panel { position: absolute; left: 0; bottom: 0; width: min(290px, 56%); background: linear-gradient(165deg, #0B3E4C 0%, #052B34 45%, #031B21 100%); border: 1px solid rgba(242, 167, 16, .35); border-radius: 14px; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .8), 0 0 0 6px rgba(4, 34, 42, .55); padding: 0 12px 12px; font-size: 10px; color: var(--text); animation: panelIn 1s var(--ease) .5s both, float 6s ease-in-out 1.5s infinite; }
 .panel-bar { display: flex; justify-content: space-between; align-items: center; margin: 0 -12px 10px; padding: 6px 12px; background: #1F1F1F; border-radius: 13px 13px 0 0; color: #DADADA; font-size: 9.5px; font-weight: 600; }
 .panel-bar i { width: 26px; height: 3px; border-top: 1px solid #777; border-bottom: 1px solid #777; }
 .panel-head { display: flex; align-items: center; gap: 8px; }
@@ -113,12 +118,18 @@ p { margin: 0; }
 
 .chip { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: rgba(4, 34, 42, .88); border: 1px solid rgba(242, 167, 16, .4); color: var(--white); font-size: 12.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .8); backdrop-filter: blur(6px); }
 .chip i { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 4px rgba(74, 222, 128, .2); }
-.chip-1 { top: 8%; right: -14px; animation: float 7s ease-in-out infinite .6s; }
-.chip-2 { top: 42%; right: -26px; animation: float 7.5s ease-in-out infinite 1.4s; }
+.chip-1 { top: 8%; right: -14px; animation: pop .6s var(--ease) 1.1s both, float 7s ease-in-out infinite 1.7s; }
+.chip-2 { top: 42%; right: -26px; animation: pop .6s var(--ease) 1.4s both, float 7.5s ease-in-out infinite 2s; }
 .chip-2 i { background: var(--amber); box-shadow: 0 0 0 4px rgba(242, 167, 16, .22); }
 
 .scroll-hint { position: absolute; left: 50%; bottom: 18px; width: 26px; height: 42px; margin-left: -13px; border: 2px solid rgba(201, 221, 226, .45); border-radius: 14px; }
 .scroll-hint span { position: absolute; left: 50%; top: 8px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--amber); animation: wheel 1.8s ease-in-out infinite; }
+
+/* ---------- bandeau défilant */
+.marquee { overflow: hidden; border-block: 1px solid rgba(242, 167, 16, .2); background: #031D24; padding: 14px 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee span { display: inline-flex; align-items: center; gap: 22px; padding-right: 22px; color: var(--white); font-weight: 700; font-size: 15px; white-space: nowrap; }
+.marquee span::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
 
 /* ---------- sections */
 .band { background: var(--band); padding: clamp(56px, 7vw, 88px) 0; }
@@ -184,6 +195,11 @@ section h2 { font-size: clamp(26px, 3vw, 38px); }
 .js .reveal.in { opacity: 1; transform: none; }
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 167, 16, .5); } 50% { box-shadow: 0 0 0 6px rgba(242, 167, 16, 0); } }
+@keyframes spin { to { --ang: 360deg; } }
+@keyframes scan { 0% { transform: translateY(-110%); } 55%, 100% { transform: translateY(360%); } }
+@keyframes panelIn { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
 @keyframes wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
 
 /* ---------- tablette */
@@ -205,7 +221,8 @@ section h2 { font-size: clamp(26px, 3vw, 38px); }
   .nav-links-cta { display: inline-flex; margin-top: 24px; min-height: 56px; font-size: 17px; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
   .hero h1 br, h2 br, .sub br, .boost br { display: none; }
-  .hero-visual { max-width: 560px; margin: 8px auto 0; width: 100%; }
+  .hero-visual { max-width: 560px; margin: 8px auto 0; width: 100%; padding-bottom: 170px; }
+  .photo-frame { margin-left: 8%; }
   .pairs { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .steps li { display: grid; grid-template-columns: 40px 1fr; column-gap: 16px; }
@@ -227,8 +244,10 @@ section h2 { font-size: clamp(26px, 3vw, 38px); }
   .lead { text-align: left; }
   .hero-actions .btn { flex: 1 1 100%; }
   .checks { gap: 6px 16px; }
-  .hero-visual { padding: 0 0 70px 0; }
-  .panel { left: 50%; transform: translateX(-50%); width: min(290px, 88%); animation: none; }
+  .hero-visual { padding: 0; }
+  .photo-frame { margin-left: 0; }
+  .panel { position: relative; left: auto; bottom: auto; width: min(320px, 90%); margin: -26px auto 0; animation: panelIn 1s var(--ease) .4s both; font-size: 10.5px; }
+  .marquee span { font-size: 13px; }
   .chip { font-size: 11px; padding: 7px 11px; }
   .chip { display: none; }
   .chip-2 { display: none; }
