@@ -79,3 +79,13 @@ input:focus, select:focus { outline: none; border-color: var(--amber); }
   .step-body .btn, .actions .btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* page d'essai */
+.os { display: inline-flex; gap: 4px; background: var(--bg); border: 1px solid var(--line2); border-radius: 10px; padding: 4px; justify-self: start; }
+.os-btn { border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 600; font-size: 14px; padding: 8px 16px; border-radius: 7px; cursor: pointer; }
+.os-btn.active { background: var(--amber); color: var(--ink); }
+.mini { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; }
+.feedback { margin-top: 16px; display: grid; gap: 10px; justify-items: start; }
+#vOk .keybox { font-size: 13px; }
+#vOk .step-body .btn { justify-self: start; }
+@media (max-width: 640px) { #vOk .step-body .btn, .feedback .btn { width: 100%; } }

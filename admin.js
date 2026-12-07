@@ -6,7 +6,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const DEFAULT_MSG = 'Bonjour {nom} 👋\n\nMerci pour ton achat de Diizzy Edit (licence à vie) !\n\nVoici ta clé de licence :\n{cle}\n\nPour l’activer : ouvre Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle la clé dans l’écran « Licence » puis clique sur « Activer ».\n\nBesoin d’aide ? Réponds simplement à ce message.\n— Diizzy Studio';
 
-  const ESSAI_MSG = 'Salut 👋\n\nMerci de tester Diizzy Edit ! Voici ta clé d’essai gratuite, valable jusqu’au {fin} :\n\n{cle}\n\nPour l’activer : ouvre Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle la clé puis clique sur « Activer ».\n\nDis-moi ensuite ce qui marche bien, ce qui bug et ce que tu changerais 🙏\n— Diizzy Studio';
+  const ESSAI_MSG = 'Salut 👋\n\nVoici ton accès gratuit pour tester Diizzy Edit, mon plugin de retouche pour Photoshop. Il est valable jusqu’au {fin}.\n\nOuvre ce lien : tu y trouveras le plugin à télécharger, comment l’installer et ta clé d’activation 👇\n{lien}\n\nDis-moi ensuite ce qui marche bien, ce qui bug et ce que tu changerais 🙏\n— Diizzy Studio';
   let seed = null, sales = [], demandes = [], config = { prix: 15200, msg: '' }, visits = null, reqFilter = 'attente', last = null;
 
   // ---------------------------------------------------------------- utilitaires
@@ -20,7 +20,8 @@
   const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const msgTpl = () => (config.msg && config.msg.trim()) || DEFAULT_MSG;
   function waNumber(t) { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 9 && /^[37]/.test(d)) d = '221' + d; return d; }
-  const message = (s) => (s.expire ? ESSAI_MSG.replace(/\{fin\}/g, finFr(s.expire)) : msgTpl()).replace(/\{nom\}/g, s.nom).replace(/\{cle\}/g, s.cle).replace(/\{code\}/g, s.code === '*' ? 'tous tes ordinateurs' : s.code);
+  const message = (s) => (s.expire ? ESSAI_MSG.replace(/\{fin\}/g, finFr(s.expire)).replace(/\{lien\}/g, lienEssai(s.cle)) : msgTpl()).replace(/\{nom\}/g, s.nom).replace(/\{cle\}/g, s.cle).replace(/\{code\}/g, s.code === '*' ? 'tous tes ordinateurs' : s.code);
+  const lienEssai = (cle) => location.origin + '/essai#' + cle;
   const waLink = (s) => 'https://wa.me/' + waNumber(s.tel) + '?text=' + encodeURIComponent(message(s));
   let regionNames = null; try { regionNames = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) { /* ancien navigateur */ }
   const flag = (cc) => /^[A-Z]{2}$/.test(cc) && cc !== 'XX' ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌍';
@@ -234,13 +235,13 @@
       const r = await api('POST', '/api/admin/vente', { nom, tel, prix: 0, pay: 'Offert', note: 'Essai ' + gDuree() + ' j', cle });
       lastGift = r.vente; sales.unshift(lastGift); renderSales();
       $('#gEmpty').hidden = true; $('#gBox').hidden = false;
-      $('#gFin').textContent = finFr(expire); $('#gKey').textContent = cle; $('#gWa').href = waLink(lastGift);
+      $('#gFin').textContent = finFr(expire); $('#gKey').textContent = lienEssai(cle); $('#gWa').href = waLink(lastGift);
       giftHint();
       toast('🎁 Essai créé');
     } catch (x) { err.textContent = x.message; }
     btn.disabled = false; btn.textContent = '🎁 Offrir l’essai';
   };
-  $('#gCopy').onclick = () => lastGift && copy(message(lastGift), 'Message');
+  $('#gCopy').onclick = () => lastGift && copy(lienEssai(lastGift.cle), 'Lien');
   function renderTesters() {
     const t = sales.filter((x) => x.expire);
     $('#testers').innerHTML = t.length ? t.map((x) => `<div class="tester"><span class="avatar">${esc(initials(x.nom))}</span><div class="item-main"><b>${esc(x.nom)}</b><small>${x.active ? 'Activé ' + dateHeure(x.active.le) + ' sur l’ordinateur <span class="mono">' + esc(x.active.code) + '</span>' : 'Pas encore activé'} · fin ${finFr(x.expire)}</small></div><span class="left ${fini(x.expire) ? 'off' : 'on'}">${resteTxt(x.expire)}</span>${fini(x.expire) ? '' : `<a class="icon-btn" href="${esc(waLink(x))}" target="_blank" rel="noopener" title="Renvoyer la clé sur WhatsApp">${IC.wa}</a>`}</div>`).join('')

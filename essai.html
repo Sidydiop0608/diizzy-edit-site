@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ton essai gratuit · Diizzy Edit</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="licence.css">
+</head>
+<body>
+<header class="lh">
+  <div class="lwrap lh-in">
+    <a href="./" class="lh-logo"><img src="img/logo-diizzy-edit-blanc.svg" alt="Diizzy Edit — accueil" width="96" height="48"></a>
+    <a href="./" class="lh-back">Voir le site →</a>
+  </div>
+</header>
+
+<main class="lwrap lmain">
+  <!-- lien invalide -->
+  <section id="vBad" hidden>
+    <div class="status-card refusee">
+      <div class="st-icon">!</div>
+      <h2>Lien d’essai incomplet</h2>
+      <p class="sub">Ouvre le lien complet reçu sur WhatsApp, ou demande un nouveau lien à Diizzy Studio.</p>
+      <a class="btn btn-wa" href="https://wa.me/221773344537" target="_blank" rel="noopener">Écrire à Diizzy Studio</a>
+    </div>
+  </section>
+
+  <!-- essai terminé -->
+  <section id="vEnd" hidden>
+    <div class="status-card refusee">
+      <div class="st-icon">⏱</div>
+      <h2>Ton essai est terminé</h2>
+      <p class="sub" id="endTxt"></p>
+      <a class="btn btn-amber" href="licence">Obtenir la licence à vie</a>
+    </div>
+  </section>
+
+  <!-- essai -->
+  <section id="vOk" hidden>
+    <div class="lhead">
+      <p class="kicker">🎁 ESSAI GRATUIT</p>
+      <h1>Bienvenue <span id="hello"></span>!</h1>
+      <p class="sub">Tu peux tester Diizzy Edit gratuitement jusqu’au <b id="fin"></b>.<br>Ensuite, le plugin s’arrête tout seul.</p>
+    </div>
+
+    <ol class="steps">
+      <li class="step">
+        <span class="num">1</span>
+        <div class="step-body">
+          <h2>Télécharge le plugin</h2>
+          <p>Windows 10/11 ou Mac · Photoshop 2022 ou plus récent.</p>
+          <a class="btn btn-amber" href="telechargement/Diizzy_Edit_Windows_Mac.zip" download>⬇ Télécharger Diizzy Edit</a>
+        </div>
+      </li>
+      <li class="step">
+        <span class="num">2</span>
+        <div class="step-body">
+          <h2>Installe-le</h2>
+          <div class="os">
+            <button class="os-btn active" data-os="win">Windows</button>
+            <button class="os-btn" data-os="mac">Mac</button>
+          </div>
+          <ol class="mini" id="osWin">
+            <li>Clic droit sur le fichier téléchargé → <b>Extraire tout…</b></li>
+            <li>Ouvre le dossier extrait et double-clique sur <b>INSTALLER.bat</b>. Si Windows affiche un avertissement : <b>Informations complémentaires → Exécuter quand même</b>.</li>
+            <li>Attends <b>« INSTALLATION TERMINÉE »</b> (5 à 10 min, Internet nécessaire).</li>
+          </ol>
+          <ol class="mini" id="osMac" hidden>
+            <li>Double-clique sur le fichier téléchargé pour l’extraire.</li>
+            <li>Dans le dossier, <b>clic droit sur « INSTALLER (Mac).command » → Ouvrir</b>, puis confirme <b>Ouvrir</b>.</li>
+            <li>Attends <b>« INSTALLATION TERMINÉE »</b> (5 à 10 min, Internet nécessaire).</li>
+          </ol>
+        </div>
+      </li>
+      <li class="step">
+        <span class="num">3</span>
+        <div class="step-body">
+          <h2>Active ton essai</h2>
+          <p>Redémarre Photoshop, puis ouvre <b>Fenêtre → Extensions (héritées) → Diizzy Edit</b>. Colle cette clé et clique sur <b>Activer</b> (Internet nécessaire) :</p>
+          <div class="keybox mono" id="key"></div>
+          <button class="btn btn-amber" id="copy">Copier ma clé</button>
+          <p class="tiny">Ta clé fonctionne sur un seul ordinateur : celui où tu l’actives en premier.</p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="howto feedback">
+      <h3>Merci pour ton aide 🙏</h3>
+      <p>Teste-le sur de vraies photos, puis dis-nous ce qui marche bien, ce qui bug et ce que tu changerais.</p>
+      <a class="btn btn-wa" id="fb" target="_blank" rel="noopener">Donner mon avis sur WhatsApp</a>
+    </div>
+  </section>
+</main>
+
+<footer class="lfoot"><div class="lwrap">© 2026 Diizzy Studio · <a href="https://wa.me/221773344537" target="_blank" rel="noopener">WhatsApp 77 334 45 37</a></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="essai.js" defer></script>
+<script src="stats.js" defer></script>
+</body>
+</html>

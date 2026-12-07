@@ -63,6 +63,17 @@
     Cache-Control = "no-store"
     X-Robots-Tag = "noindex, nofollow, noarchive"
 [[headers]]
+  for = "/essai*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"
+[[headers]]
+  for = "/telechargement/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+    X-Robots-Tag = "noindex"
+[[headers]]
   for = "/licence*"
   [headers.values]
     Cache-Control = "no-store"
