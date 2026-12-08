@@ -3,7 +3,8 @@
  * local la retouche, puis le résultat est posé sur un NOUVEAU calque. */
 const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
-const ENGINE_VERSION = '1.2.1';
+const ENGINE_VERSION = '1.0.0';
+const ENGINE_BUILD = '2'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -1237,7 +1238,7 @@ setInterval(diagTick, 3000);
   // si le moteur tourne avec une ancienne version, on le redémarre
   try {
     const j = await (await fetch(ENGINE + '/health')).json();
-    if (j.version !== ENGINE_VERSION) {
+    if (j.version !== ENGINE_VERSION || j.build !== ENGINE_BUILD) {
       const ok = await ensureEngine(true);
       if (ok && pv.on) { pv.input = null; schedulePreview(0); }
       return;

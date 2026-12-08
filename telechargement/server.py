@@ -38,7 +38,7 @@ def cors(resp):
 def health():
     st = models_status()
     lok, linfo = licence.status()
-    return Response(json.dumps({'ok': True, 'version': pipeline.VERSION, 'occupe': _busy.locked(), 'modeles': st,
+    return Response(json.dumps({'ok': True, 'version': pipeline.VERSION, 'build': pipeline.BUILD, 'occupe': _busy.locked(), 'modeles': st,
                                 'licence': {'ok': lok, 'info': linfo if lok else None,
                                             'message': None if lok else linfo, 'code': licence.machine_code()}},
                                ensure_ascii=False),
