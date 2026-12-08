@@ -340,6 +340,7 @@ function buildUI() {
   const save = document.createElement('option'); save.value = '__save'; save.textContent = '＋ Enregistrer les réglages actuels…'; sel.appendChild(save);
   sel.addEventListener('change', () => {
     if (sel.value === '__save') { saveCustomPreset(); sel.selectedIndex = 0; return; }
+    pv.touched = true;
     loadPreset(sel.value);
   });
   loadPreset(sel.value);
@@ -470,6 +471,7 @@ function buildControl(m, c) {
 
 function setValue(mod, key, val) {
   values[mod][key] = val;
+  pv.touched = true;   // le photographe a touché un réglage : l'aperçu peut s'afficher
   schedulePreview();
   if (mod === 'couleur' && key.startsWith('hsl_') && key !== 'hsl_couleur') {
     const col = values.couleur.hsl_couleur;
@@ -611,6 +613,7 @@ async function run(fn) {
   try {
     const note = await fn();
     // après une vraie retouche, l'aperçu en direct se met en pause (pas de double effet)
+    if (fn === applyModulesRun) pv.touched = false;
     if (pv.on && fn !== toggleBeforeAfter) { pv.input = null; pv.key = ''; setTimeout(() => schedulePreview(0), 400); }
     msg((note || 'Terminé') + ` (${((Date.now() - t0) / 1000).toFixed(1)} s)`, 'ok');
   } catch (e) {
@@ -741,7 +744,7 @@ async function batchFolder() {
 }
 
 /* ------------------------------------------------------------ aperçu en direct sur un calque provisoire */
-const pv = { on: false, input: null, doc: null, timer: null, running: false, again: false, out: null, showOrig: false,
+const pv = { touched: false, on: false, input: null, doc: null, timer: null, running: false, again: false, out: null, showOrig: false,
   dragging: false, canvas: true, canvasShown: false, canvasBusy: false, lastCanvas: 0, canvasMs: 900 };
 function livePref() { if (!LIVE_PREVIEW) return false; try { return localStorage.getItem('eclat_live2') !== 'off'; } catch (e) { return true; } }
 const PV_LAYER = PREFIX + 'Aperçu (temporaire)';
@@ -847,6 +850,12 @@ async function runPreview() {
     if (dn === '__occupe__') { pv.again = true; return; }   // Photoshop termine une mise à jour
     if (!dn) { hint.style.display = 'block'; hint.textContent = 'Ouvrez une photo dans Photoshop.'; return; }
     const ids = previewModules(dn);
+    if (!pv.touched) {
+      // rien n'est posé sur la photo tant que le photographe n'a pas bougé un réglage
+      if (pv.canvasShown || pv.hiddenKey) await removeCanvasPreview(true);
+      pvHint('Bougez un réglage : le calque d’aperçu s’affichera alors sur la photo.');
+      return;
+    }
     if (!ids.length) {
       // rien en attente : pas de calque provisoire
       if (pv.canvasShown || pv.hiddenKey) await removeCanvasPreview(true);
@@ -1148,6 +1157,6 @@ setInterval(async () => {
   if (!pv.on || busy || pv.running) return;
   try {
     const dn = (await jsx('eclatDocName()')).split('|')[1];
-    if (dn && dn !== '__occupe__' && dn !== pv.doc) { pv.input = null; schedulePreview(0); }
+    if (dn && dn !== '__occupe__' && dn !== pv.doc) { if (pv.doc) pv.touched = false; pv.input = null; schedulePreview(0); }
   } catch (e) { /* rien */ }
 }, 2500);
