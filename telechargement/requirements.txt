@@ -1,5 +1,0 @@
-mediapipe>=0.10.14
-numpy
-opencv-contrib-python
-flask>=3.0
-waitress>=3.0

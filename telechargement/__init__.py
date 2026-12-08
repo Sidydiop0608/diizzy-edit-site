@@ -1,1 +1,0 @@
-"""Moteur de retouche Éclat."""
