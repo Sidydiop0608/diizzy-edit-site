@@ -261,3 +261,56 @@ button.action:hover { background: rgba(243, 170, 11, .12); }
   opacity: 0; transform: translateY(3px); transition: opacity .12s ease, transform .12s ease; }
 #tip.show { opacity: 1; transform: none; }
 #tip b { display: block; font-size: 11.5px; margin-bottom: 2px; color: #04222A; }
+
+/* ---- Diagnostic de la photo ---- */
+#diagbox { padding: 9px 10px 10px; background: rgba(0, 0, 0, 0.38); border: 1px solid var(--line); border-radius: var(--radius); }
+#diagbox.hidden { display: none; }
+#diagbox .dg-head { display: flex; align-items: center; gap: 8px; }
+#diagbox .dg-title { flex: 1; font-weight: 600; color: var(--amber); font-size: 11px; letter-spacing: 0.4px; text-transform: uppercase; }
+#diagbox .dg-auto { display: flex; align-items: center; gap: 3px; font-size: 10px; color: var(--muted); cursor: pointer; }
+#diagbox .dg-fold { background: none; border: none; color: var(--muted); font-size: 12px; padding: 0 2px; min-height: 0; cursor: pointer; }
+#diagbox.folded #diagBody, #diagbox.folded .dg-actions { display: none !important; }
+#diagbox.folded .dg-fold { transform: rotate(-90deg); }
+#diagbox .dg-type { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--white); }
+#diagbox .dg-type span { font-weight: 300; color: var(--muted); font-size: 11px; }
+#diagbox .dg-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+#diagbox .dg-list li { position: relative; padding-left: 12px; font-size: 11px; line-height: 1.4; color: var(--text); }
+#diagbox .dg-list li::before { content: ''; position: absolute; left: 0; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+#diagbox .dg-list li.n1::before { background: #7FD3E0; }
+#diagbox .dg-list li.n2::before { background: var(--amber); }
+#diagbox .dg-list li.n3::before { background: #FF7A45; }
+#diagbox .dg-list li b { font-weight: 600; color: var(--muted); margin-right: 3px; }
+#diagbox .dg-tip { margin-top: 6px; font-size: 10.5px; line-height: 1.4; color: var(--amber-2); }
+#diagbox .dg-mods { margin-top: 6px; font-size: 10.5px; color: var(--muted); line-height: 1.8; }
+#diagbox .dg-mods span { display: inline-block; padding: 0 7px; margin: 0 2px 2px 0; border-radius: 999px; background: rgba(243, 170, 11, 0.14); color: var(--amber-2); }
+#diagbox .dg-wait { margin-top: 6px; font-size: 11px; color: var(--muted); }
+#diagbox .dg-actions { margin-top: 8px; }
+#tabs button.reco { position: relative; }
+#tabs button.reco::after { content: ''; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); }
+#diagbox .dg-actions { display: flex; justify-content: flex-end; }
+#diagbox .dg-actions button { font-size: 10.5px; padding: 4px 10px; min-height: 0; }
+#diagbox .dg-list { gap: 6px; }
+#diagbox .dg-list li i { display: block; font-style: normal; color: var(--amber-2); font-size: 10.5px; margin-top: 1px; }
+#diagbox .dg-sum { margin-top: 2px; font-size: 10.5px; color: var(--muted); }
+#diagbox .dg-mods { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; line-height: 1.4; }
+#diagbox .dg-mod { padding: 5px 0 5px 12px; border-top: 1px solid rgba(255, 255, 255, 0.06); position: relative; }
+#diagbox .dg-mod::before { content: ''; position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: #5FC79A; }
+#diagbox .dg-mod.a_voir::before { background: var(--amber); }
+#diagbox .dg-mod.na::before { background: rgba(255, 255, 255, 0.22); }
+#diagbox .dg-name { background: none; border: none; padding: 0; min-height: 0; color: var(--white); font-weight: 600; font-size: 11.5px; cursor: pointer; text-align: left; }
+#diagbox .dg-name:hover { color: var(--amber-2); text-decoration: underline; }
+#diagbox .dg-mod.na .dg-name, #diagbox .dg-mod.ok .dg-name { font-weight: 400; color: var(--text); }
+#diagbox .dg-st { margin-left: 6px; font-size: 10.5px; color: var(--muted); }
+#diagbox .dg-mod .dg-list { margin-top: 3px; }
+#diagbox .dg-mod .dg-list li { padding-left: 0; }
+#diagbox .dg-mod .dg-list li::before { display: none; }
+#diagbox .dg-mod .dg-list li.n3 { color: #FFB08F; }
+#diagbox .dg-mods .dg-st { display: inline; background: none; padding: 0; margin: 0 0 0 6px; border-radius: 0; color: var(--muted); }
+#diagbox .dg-sum { margin-top: 6px; color: var(--muted); font-size: 10.5px; }
+#diagbox .dg-ess { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+#diagbox .dg-ess li { position: relative; padding-left: 12px; font-size: 11.5px; line-height: 1.45; color: var(--text); }
+#diagbox .dg-ess li::before { content: ''; position: absolute; left: 0; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: #7FD3E0; }
+#diagbox .dg-ess li.n2::before { background: var(--amber); }
+#diagbox .dg-ess li.n3::before { background: #FF7A45; }
+#diagbox .dg-ess .dg-name { color: var(--amber-2); font-weight: 600; margin-right: 2px; }
+#diagbox .dg-ess .dg-name::after { content: ' :'; color: var(--muted); font-weight: 400; }

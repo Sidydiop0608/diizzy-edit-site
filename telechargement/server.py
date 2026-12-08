@@ -15,6 +15,7 @@ from flask import Flask, request, Response  # noqa: E402
 from eclat import pipeline  # noqa: E402
 from eclat.analysis import models_status  # noqa: E402
 from eclat import licence  # noqa: E402
+from eclat import diagnostic  # noqa: E402
 
 PORT = int(os.environ.get('ECLAT_PORT', '47821'))
 LOG = os.path.join(HERE, 'moteur.log')
@@ -113,6 +114,27 @@ def process_file():
         logging.error(traceback.format_exc())
         return Response(json.dumps({'erreur': str(e)}, ensure_ascii=False), status=500,
                         mimetype='application/json')
+
+
+@app.route('/analyse', methods=['POST', 'OPTIONS'])
+def analyse():
+    """Diagnostic de la photo ouverte : type de photo, constats, réglages conseillés."""
+    if request.method == 'OPTIONS':
+        return Response('')
+    refus = _no_licence()
+    if refus is not None:
+        return refus
+    if _busy.locked():
+        return Response(json.dumps({'erreur': 'Une retouche est en cours, le diagnostic suivra.'}, ensure_ascii=False),
+                        status=429, mimetype='application/json')
+    try:
+        meta = request.get_json(force=True) or {}
+        res = diagnostic.diagnose_file(meta['input'])
+        logging.info('Diagnostic : %s, %s', res.get('type'), res.get('lieu'))
+        return Response(json.dumps(res, ensure_ascii=False), mimetype='application/json')
+    except Exception as e:
+        logging.error(traceback.format_exc())
+        return Response(json.dumps({'erreur': str(e)}, ensure_ascii=False), status=500, mimetype='application/json')
 
 
 @app.route('/quit', methods=['POST', 'OPTIONS'])

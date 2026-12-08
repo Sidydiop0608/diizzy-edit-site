@@ -3,7 +3,7 @@
  * local la retouche, puis le résultat est posé sur un NOUVEAU calque. */
 const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
-const ENGINE_VERSION = '1.0.0';
+const ENGINE_VERSION = '1.2.1';
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -250,7 +250,9 @@ const TIPS_UI = {
   btnBatch: ['Traiter un dossier', 'Applique les réglages actuels à toutes les photos d’un dossier.'],
   pvToggle: ['Aperçu sur la photo', 'Activé : chaque réglage s’affiche tout de suite sur la photo, dans un calque provisoire. Clique « Appliquer » pour le garder.'],
   pvRefresh: ['Recharger', 'Recharge la photo active si l’aperçu ne suit pas.'],
-  status: ['Moteur', 'État du moteur de retouche. Clique pour le redémarrer.']
+  status: ['Moteur', 'État du moteur de retouche. Clique pour le redémarrer.'],
+  diagRedo: ['Analyser à nouveau', 'Relance l’analyse de la photo active (utile après une retouche ou un recadrage).'],
+  diagAuto: ['Analyse automatique', 'Activé : chaque photo ouverte dans Photoshop est analysée automatiquement.']
 };
 
 function initTips() {
@@ -1128,10 +1130,105 @@ if (window.ECLAT_CEP_DIR) {
   const hp = require('path').join(window.ECLAT_CEP_DIR, 'jsx', 'host.jsx').replace(/\\/g, '/');
   window.__adobe_cep__.evalScript('$.evalFile(new File(' + JSON.stringify(hp) + '))', () => {});
 }
+/* ------------------------------------------------------------ diagnostic de la photo */
+// À l'ouverture d'une photo, le moteur l'analyse (type de photo, lieu, peau,
+// lumière, couleurs, fond) et propose des réglages adaptés.
+const diag = { doc: null, running: false, cache: {}, fails: 0 };
+const MOD_LABEL = {};
+function diagAuto() { try { return localStorage.getItem('eclat_diag_auto') !== 'off'; } catch (e) { return true; } }
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function buildDiagBox(quick) {
+  MODULE_DEFS.forEach(m => { MOD_LABEL[m.id] = m.label; });
+  const box = document.createElement('div'); box.id = 'diagbox'; box.className = 'hidden';
+  box.innerHTML =
+    '<div class="dg-head"><span class="dg-title">Diagnostic de la photo</span>' +
+    '<label class="dg-auto"><input type="checkbox" id="diagAuto"> auto</label>' +
+    '<button id="diagFold" class="dg-fold" aria-label="Replier">▾</button></div>' +
+    '<div id="diagBody"></div>' +
+    '<div class="dg-actions"><button id="diagRedo">Analyser à nouveau</button></div>';
+  quick.insertBefore(box, quick.firstChild);
+  const auto = box.querySelector('#diagAuto');
+  auto.checked = diagAuto();
+  auto.addEventListener('change', () => { try { localStorage.setItem('eclat_diag_auto', auto.checked ? 'on' : 'off'); } catch (e) { /* rien */ } if (auto.checked) diagTick(); });
+  box.querySelector('#diagFold').addEventListener('click', () => box.classList.toggle('folded'));
+  box.querySelector('#diagRedo').addEventListener('click', () => { if (diag.doc) delete diag.cache[diag.doc]; diag.doc = null; runDiag(true); });
+}
+
+function diagShow(html, withActions) {
+  const box = document.getElementById('diagbox'); if (!box) return;
+  box.classList.remove('hidden');
+  document.getElementById('diagBody').innerHTML = html;
+  box.querySelector('.dg-actions').style.display = withActions ? '' : 'none';
+}
+
+function renderDiag(r) {
+  // l'essentiel seulement : les retouches qui comptent pour un rendu pro
+  let h = '<div class="dg-type">' + esc(r.type) + (r.lieu && r.lieu_cle !== 'inconnu' ? ' <span>· ' + esc(r.lieu) + '</span>' : '') + '</div>';
+  const ess = r.essentiel || [];
+  if (ess.length) {
+    h += '<div class="dg-sum">L’essentiel à retoucher :</div><ul class="dg-ess">' +
+      ess.map(e => '<li class="n' + Math.max(1, Math.min(3, e.niveau)) + '"><button class="dg-name" data-mod="' + esc(e.module) + '">' +
+        esc(e.label) + '</button> ' + esc(e.action) + '</li>').join('') + '</ul>';
+  } else {
+    h += '<div class="dg-sum">Photo propre : une retouche légère suffit.</div>';
+  }
+  diagShow(h, true);
+  // un clic sur le nom d'un module ouvre son onglet (rien n'est réglé à sa place)
+  document.querySelectorAll('#diagBody .dg-name').forEach(bn => bn.addEventListener('click', () => {
+    showTab(bn.dataset.mod);
+    const t = document.getElementById('tabs'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+}
+
+async function runDiag(forced) {
+  if (diag.running || busy) return;
+  if (licOk !== true || !engineUp) { if (forced) msg('Le diagnostic démarre dès que le moteur est prêt.'); return; }
+  diag.running = true;
+  try {
+    const dn = (await jsx('eclatDocName()')).split('|')[1];
+    if (!dn || dn === '__occupe__') return;
+    if (diag.cache[dn]) { diag.doc = dn; renderDiag(diag.cache[dn]); return; }
+    diagShow('<div class="dg-wait">Analyse de la photo en cours…</div>', false);
+    const ex = (await jsx('eclatExportPreview(1200)')).split('|');
+    jsx('eclatRestoreDialogs()').catch(() => {});
+    if (ex[0] !== 'OK') throw new Error(ex.slice(1).join(' '));
+    const resp = await fetch(ENGINE + '/analyse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input: ex[1] }) });
+    const j = await resp.json();
+    if (resp.status === 429) { diagShow('<div class="dg-wait">Retouche en cours : l’analyse suivra.</div>', false); return; }
+    if (resp.status === 403) { licOk = false; return; }
+    if (!resp.ok) throw new Error(j.erreur || resp.status);
+    diag.cache[ex[2] || dn] = j;
+    diag.doc = ex[2] || dn;
+    diag.fails = 0;
+    renderDiag(j);
+  } catch (e) {
+    dlog('diagnostic', String(e.message || e));
+    diag.fails++;
+    diagShow('<div class="dg-wait">Analyse impossible : ' + esc(e.message || e) + '</div>', false);
+    if (diag.fails < 3) diag.doc = null;
+  } finally {
+    diag.running = false;
+  }
+}
+
+async function diagTick() {
+  if (!diagAuto() || busy || diag.running || pv.running || licOk !== true || !engineUp) return;
+  try {
+    const dn = (await jsx('eclatDocName()')).split('|')[1];
+    if (!dn) { const b = document.getElementById('diagbox'); if (b) b.classList.add('hidden'); diag.doc = null; return; }
+    if (dn === '__occupe__' || dn === diag.doc) return;
+    if (diag.fails >= 3 && !diag.cache[dn]) { diag.fails = 0; }
+    runDiag(false);
+  } catch (e) { /* rien */ }
+}
+
 buildUI();
+buildDiagBox(document.querySelector('.quick'));
 document.getElementById('status').addEventListener('click', () => { if (!busy) ensureEngine(true); });
 document.getElementById('status').title = 'Cliquez pour redémarrer le moteur';
 initTips(); applyUiTips();
+setInterval(diagTick, 3000);
 (async () => {
   // nettoyage d'un aperçu laissé par une session précédente, AVANT de relancer l'aperçu
   await new Promise(r => setTimeout(r, 1200));

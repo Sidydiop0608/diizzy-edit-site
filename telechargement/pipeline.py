@@ -15,7 +15,7 @@ import numpy as np
 from . import skin, face, clothes, hair, background, color, details, exterieur, glasses, style, dodgeburn
 from .analysis import Analysis
 
-VERSION = '1.0.0'
+VERSION = '1.2.1'
 MODULES = {
     'peau': skin.apply, 'visage': face.apply, 'vetements': clothes.apply,
     'cheveux': hair.apply, 'couleur': None, 'details': details.apply, 'fond': None,
