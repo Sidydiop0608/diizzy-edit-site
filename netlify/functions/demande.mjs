@@ -28,7 +28,7 @@ export default async (req, context) => {
   if (nom.length < 2) return fail('Indique ton nom.');
   if (tel.replace(/\D/g, '').length < 8) return fail('Indique ton numéro WhatsApp.');
   if (email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) return fail('Adresse email invalide.');
-  if (!CODE_RE.test(code)) return fail('Le code ordinateur doit ressembler à 7F3A-91C2-0B5E (tu le trouves dans Diizzy Edit).');
+  if (code && !CODE_RE.test(code)) return fail('Le code ordinateur doit ressembler à 7F3A-91C2-0B5E (ou laisse la case vide).');
   if (ref.length < 3) return fail('Indique la référence de ton paiement Wave (ou ton numéro qui a payé).');
   if (!['Wave', 'Orange Money', 'Free Money', 'Autre'].includes(pay)) return fail('Moyen de paiement inconnu.');
 
@@ -36,13 +36,13 @@ export default async (req, context) => {
   const { blobs } = await store.list({ prefix: 'demande/' });
   for (const k of blobs.slice(-200)) {
     const x = await store.get(k.key, { type: 'json' });
-    if (x && x.statut !== 'refusee' && x.code === code && x.ref.toLowerCase() === ref.toLowerCase()) return fail('Cette demande a déjà été envoyée (' + x.numero + '). Utilise ton lien de suivi ou écris-nous sur WhatsApp.', 409);
+    if (x && x.statut !== 'refusee' && (x.code === (code || '*') || !code) && x.ref.toLowerCase() === ref.toLowerCase()) return fail('Cette demande a déjà été envoyée (' + x.numero + '). Utilise ton lien de suivi ou écris-nous sur WhatsApp.', 409);
   }
 
   const id = rid(9), t = rid(18), cfg = await getConfig();
   const n = (Number(await store.get('config/compteur')) || 0) + 1;
   await store.set('config/compteur', String(n));
-  const d = { id, numero: 'DZ-' + String(n).padStart(4, '0'), th: sha256(t), cree: new Date().toISOString(), statut: 'attente', nom, tel, email, code, ref, pay, montant: cfg.prix };
+  const d = { id, numero: 'DZ-' + String(n).padStart(4, '0'), th: sha256(t), cree: new Date().toISOString(), statut: 'attente', nom, tel, email, code: code || '*', ref, pay, montant: cfg.prix };
   await store.setJSON('demande/' + id, d);
   return json({ ok: true, id, t, numero: d.numero });
 };
