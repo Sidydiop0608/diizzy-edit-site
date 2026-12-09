@@ -4,7 +4,7 @@
 const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
-const ENGINE_BUILD = '2'; // numéro interne : un moteur plus ancien est redémarré
+const ENGINE_BUILD = '3'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -1010,7 +1010,7 @@ function showNaturel(n) {
 /* ------------------------------------------------------------ licence à vie */
 // Contact affiché aux personnes qui n'ont pas encore de licence
 const SELLER_CONTACT = 'Diizzy Studio';
-const SITE_LICENCE = 'https://diizzy-edit-site.netlify.app/licence';
+const SITE_LICENCE = 'https://diizzyedit.com/licence';
 function openSite(url) {
   try { if (window.cep && window.cep.util && window.cep.util.openURLInDefaultBrowser) { window.cep.util.openURLInDefaultBrowser(url); return; } } catch (e) { /* rien */ }
   try { window.open(url, '_blank'); } catch (e) { /* rien */ }

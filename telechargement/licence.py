@@ -270,7 +270,9 @@ def check_key(key, code=None, lie=False):
     return True, info
 
 
-SITE_ACTIVATION = 'https://diizzy-edit-site.netlify.app/api/activation'
+SITE_ACTIVATION = 'https://diizzyedit.com/api/activation'
+# adresse de secours (même site), utilisée si la première ne répond pas
+SITE_ACTIVATION_SECOURS = 'https://diizzy-edit-site.netlify.app/api/activation'
 
 
 def _activer_en_ligne(key, code, court=None):
@@ -289,8 +291,8 @@ def _activer_en_ligne(key, code, court=None):
     if os.path.exists('/etc/ssl/cert.pem'):
         contextes.append(ssl.create_default_context(cafile='/etc/ssl/cert.pem'))
     derniere = None
-    for ctx in contextes:
-        req = urllib.request.Request(SITE_ACTIVATION, data=data, method='POST',
+    for url, ctx in [(u, c) for u in (SITE_ACTIVATION, SITE_ACTIVATION_SECOURS) for c in contextes]:
+        req = urllib.request.Request(url, data=data, method='POST',
                                      headers={'Content-Type': 'application/json', 'User-Agent': 'DiizzyEdit/1.0'})
         try:
             with urllib.request.urlopen(req, timeout=20, context=ctx) as r:
