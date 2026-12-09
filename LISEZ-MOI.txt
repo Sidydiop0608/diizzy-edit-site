@@ -24,3 +24,5 @@ Ensuite, chaque fichier modifié sur GitHub remet le site à jour tout seul.
 LIEN DE PAIEMENT
   Le bouton « Acheter maintenant » ouvre votre lien Wave (15 200 FCFA).
   Pour le changer : dans index.html, cherchez « id=\"buy\" ».
+
+Dernière mise en ligne : 9 décembre 2026 (téléchargement protégé par code).
