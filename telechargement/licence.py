@@ -249,12 +249,13 @@ def check_key(key, code=None, lie=False):
     if lic_code != '*' and lic_code.upper() != code.upper():
         return False, ('Cette licence appartient à un autre ordinateur. Code de cet ordinateur : %s' % code)
     info = {'nom': nom, 'email': email, 'ordinateur': lic_code, 'date': date, 'type': 'Licence à vie'}
-    if expire and lic_code == '*' and lie is not False:
-        # clé d'essai sans ordinateur : elle doit avoir été activée (en ligne) sur CET ordinateur
-        if not lie:
+    if lic_code == '*' and lie is not False:
+        # clé sans ordinateur (essai ou licence à vie) : liée en ligne au 1er ordinateur qui l'active
+        if expire and not lie:
             return False, "Activez votre clé d'essai (connexion Internet nécessaire)."
-        if lie.upper() != code.upper():
-            return False, "Cette clé d'essai a été activée sur un autre ordinateur. Demandez votre propre clé à Diizzy Studio."
+        if lie and lie.upper() != code.upper():
+            return False, ("Cette clé a été activée sur un autre ordinateur (1 licence = 1 ordinateur). "
+                           "Écrivez à Diizzy Studio si vous avez changé d'ordinateur.")
     if expire:
         try:
             fin = _fin(expire)
@@ -373,14 +374,14 @@ def activate(key):
         ok, info = check_key(key)
         if not ok:
             return ok, info
-        if info.get('expire') and info.get('ordinateur') == '*':
+        if info.get('ordinateur') == '*':
             lie = code
     else:
         key = ''.join(texte.split())
         ok, info = check_key(key)
         if not ok:
             return ok, info
-        if info.get('expire') and info.get('ordinateur') == '*':
+        if info.get('ordinateur') == '*':
             code = machine_code()
             en_ligne, msg = _activer_en_ligne(key, code)
             if not en_ligne:

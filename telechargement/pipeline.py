@@ -18,7 +18,7 @@ from .analysis import Analysis
 VERSION = '1.0.0'
 # numéro interne de construction : change à chaque mise à jour du moteur pour que
 # le panneau redémarre un moteur ancien, même si le numéro de version reste 1.0.0
-BUILD = '3'
+BUILD = '4'
 MODULES = {
     'peau': skin.apply, 'visage': face.apply, 'vetements': clothes.apply,
     'cheveux': hair.apply, 'couleur': None, 'details': details.apply, 'fond': None,
