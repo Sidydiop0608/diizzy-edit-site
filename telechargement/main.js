@@ -748,6 +748,7 @@ async function batchFolder() {
 
 /* ------------------------------------------------------------ aperçu en direct sur un calque provisoire */
 const pv = { touched: false, on: false, input: null, doc: null, timer: null, running: false, again: false, out: null, showOrig: false,
+  seq: 0, noFull: false, fullTimer: null,
   dragging: false, canvas: true, canvasShown: false, canvasBusy: false, lastCanvas: 0, canvasMs: 900 };
 function livePref() { if (!LIVE_PREVIEW) return false; try { return localStorage.getItem('eclat_live2') !== 'off'; } catch (e) { return true; } }
 const PV_LAYER = PREFIX + 'Aperçu (temporaire)';
@@ -876,50 +877,87 @@ async function runPreview() {
     }
     if (!pv.input || dn !== pv.doc) {
       hint.style.display = 'block'; hint.textContent = 'Préparation de l\'aperçu…';
+      const t0 = Date.now();
       const r = (await jsx('eclatExportPreview(1200)')).split('|');
+      if (r[0] !== 'OK' || !r[1]) throw new Error('copie de la photo impossible (' + r.slice(1).join(' ') + ')');
       pv.input = r[1]; pv.doc = r[2]; pv.inputFull = null;
-      if (pv.canvas) {
-        // copie en PLEINE résolution : l'aperçu posé sur la photo reste parfaitement net
-        hint.textContent = 'Préparation de l\'aperçu net (une seule fois par photo)…';
-        const f = (await jsx('eclatExportPreview(0)')).split('|');
-        pv.inputFull = f[1];
-      }
       jsx('eclatRestoreDialogs()').catch(() => {});
+      dlog('apercu', 'copie 1200 px', (Date.now() - t0) + ' ms');
     }
     const fast = pv.dragging;
     const mods = ids.map(id => ({ name: id, params: paramsFor(id) }));
     const ref = (mods.some(x => x.name === 'couleur') && typeof files.reference === 'string') ? files.reference : null;
-    let shown, info;
-    if (fast || !pv.canvas || !pv.inputFull) {
-      // pendant le glissement : petite image du panneau, mise à jour immédiate
-      const out = pv.input.replace(/\.jpg$/i, fast ? '_rapide.jpg' : '_res.jpg');
-      const meta = { input: pv.input, output: out, naturel: !fast, max_side: fast ? 640 : 0, modules: mods };
-      if (ref) meta.reference = ref;
-      info = await engineFile(meta);
-      shown = out;
-    } else {
-      // au relâchement : version nette en pleine résolution (zone modifiée seulement)
-      const out = pv.inputFull.replace(/\.jpg$/i, '_res.jpg');
-      const outSmall = pv.inputFull.replace(/\.jpg$/i, '_res_petit.jpg');
-      const meta = { input: pv.inputFull, output: out, output_small: outSmall, small_side: 1400,
-        live: true, work_max: 1400, naturel: true, modules: mods };
-      if (ref) meta.reference = ref;
-      info = await engineFile(meta);
-      shown = info.output_small || outSmall;
-      if (!pv.dragging) placeOnCanvas(out, false, info.crop || null);
-    }
-    pv.out = shown;
+    // 1) résultat rapide sur une copie réduite : affiché TOUT DE SUITE dans le
+    //    panneau et posé sur la photo (agrandi), pour que le photographe voie
+    //    immédiatement l'effet, même sur un ordinateur lent
+    const t1 = Date.now();
+    const out = pv.input.replace(/\.jpg$/i, fast ? '_rapide.jpg' : '_res.jpg');
+    const meta = { input: pv.input, output: out, naturel: !fast, max_side: fast ? 640 : 0, modules: mods };
+    if (ref) meta.reference = ref;
+    const info = await engineFile(meta);
+    const seq = ++pv.seq;
+    pv.out = out;
     const img = document.getElementById('pvimg');
-    img.src = fileUrl(shown) + '?' + Date.now();
+    img.src = fileUrl(out) + '?' + Date.now();
     hint.style.display = 'none';
     if (!fast) showNaturel(info.naturel);
+    dlog('apercu', 'calcul rapide', (Date.now() - t1) + ' ms');
+    if (!fast && pv.canvas) {
+      await placeOnCanvas(out, true, null);
+      // 2) version nette en pleine résolution, en arrière-plan, quand le
+      //    photographe a fini de régler (désactivée si l'ordinateur est trop lent)
+      if (!pv.noFull) { clearTimeout(pv.fullTimer); pv.fullTimer = setTimeout(() => refineFull(seq, mods, ref), 1200); }
+    }
   } catch (e) {
-    dlog('apercu', String(e.message || e));
-    hint.style.display = 'block';
-    hint.textContent = String(e.message || e).indexOf('déjà en cours') >= 0 ? 'Retouche en cours…' : ('Aperçu indisponible : ' + (e.message || e));
+    const m = String(e.message || e);
+    dlog('apercu', m);
+    if (m.indexOf('déjà en cours') >= 0) {
+      // le moteur termine un calcul : on réessaie dans un instant (rien n'est perdu)
+      pv.again = true;
+      hint.style.display = 'block'; hint.textContent = 'Calcul en cours…';
+    } else {
+      hint.style.display = 'block';
+      hint.textContent = 'Aperçu indisponible : ' + m;
+    }
   } finally {
     pv.running = false;
-    if (pv.again) { pv.again = false; schedulePreview(50); }
+    if (pv.again) { pv.again = false; schedulePreview(400); }
+  }
+}
+
+// Version nette de l'aperçu (pleine résolution, zone modifiée seulement).
+// Si l'ordinateur met trop de temps, l'aperçu rapide reste affiché et cette
+// étape est coupée pour la séance.
+async function refineFull(seq, mods, ref) {
+  if (seq !== pv.seq || pv.running || pv.dragging || busy || !pv.touched) return;
+  pv.running = true;
+  const t0 = Date.now();
+  try {
+    if (!pv.inputFull) {
+      const f = (await jsx('eclatExportPreview(0)')).split('|');
+      jsx('eclatRestoreDialogs()').catch(() => {});
+      if (f[0] !== 'OK' || !f[1]) throw new Error('copie pleine résolution impossible (' + f.slice(1).join(' ') + ')');
+      pv.inputFull = f[1];
+      dlog('apercu', 'copie pleine resolution', (Date.now() - t0) + ' ms');
+    }
+    if (seq !== pv.seq) return;
+    const out = pv.inputFull.replace(/\.jpg$/i, '_res.jpg');
+    const outSmall = pv.inputFull.replace(/\.jpg$/i, '_res_petit.jpg');
+    const meta = { input: pv.inputFull, output: out, output_small: outSmall, small_side: 1400,
+      live: true, work_max: 1400, naturel: true, modules: mods };
+    if (ref) meta.reference = ref;
+    const info = await engineFile(meta);
+    if (seq !== pv.seq || pv.dragging || !pv.touched) return;   // réglage changé entre-temps
+    await placeOnCanvas(out, false, info.crop || null);
+    const ms = Date.now() - t0;
+    dlog('apercu', 'version nette', ms + ' ms');
+    if (ms > 20000) { pv.noFull = true; dlog('apercu', 'ordinateur lent : version nette coupee'); }
+  } catch (e) {
+    dlog('apercu net', String(e.message || e));
+    if (String(e.message || e).indexOf('déjà en cours') < 0) pv.noFull = true;   // l'aperçu rapide reste
+  } finally {
+    pv.running = false;
+    if (pv.again) { pv.again = false; schedulePreview(400); }
   }
 }
 
@@ -946,7 +984,7 @@ async function placeOnCanvas(path, fast, crop) {
     pv.canvasBusy = false;
     jsx('eclatRestoreDialogs()').catch(() => {});
     const p = pv.canvasPending; pv.canvasPending = null;
-    if (p && !p.fast) placeOnCanvas(p.path, false, p.crop);
+    if (p) placeOnCanvas(p.path, p.fast, p.crop);
   }
 }
 
