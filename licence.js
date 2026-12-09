@@ -30,7 +30,7 @@
     var data = { nom: $('#nom').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(), code: code.value.trim(), pay: $('#pay').value, ref: $('#ref').value.trim(), site: $('#site').value, ms: Date.now() - t0 };
     if (data.nom.length < 2) return showErr('Indique ton nom.', '#nom');
     if (data.tel.replace(/\D/g, '').length < 8) return showErr('Indique ton numéro WhatsApp.', '#tel');
-    if (!/^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(data.code)) return showErr('Le code ordinateur doit ressembler à 7F3A-91C2-0B5E.', '#code');
+    if (data.code && !/^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(data.code)) return showErr('Le code ordinateur doit ressembler à 7F3A-91C2-0B5E (ou laisse la case vide).', '#code');
     if (data.ref.length < 3) return showErr('Indique la référence de ton paiement.', '#ref');
     if (!$('#ok').checked) return showErr('Coche la case pour confirmer ton paiement.', '#ok');
     var btn = $('#send'); btn.disabled = true; btn.textContent = 'Envoi…';
@@ -59,13 +59,14 @@
       $('#stIcon').textContent = '⏳';
       $('#stTitle').textContent = 'Paiement en cours de vérification';
       $('#stText').textContent = 'Merci ' + (info.nom || '') + ' ! Diizzy Studio vérifie ton paiement. Ta clé apparaîtra ici automatiquement.';
-      var msg = 'Bonjour Diizzy Studio, j’ai payé ma licence Diizzy Edit. Ma demande : ' + (info.numero || '') + ' (code ordinateur ' + (info.code || '') + ').';
+      var msg = 'Bonjour Diizzy Studio, j’ai payé ma licence Diizzy Edit. Ma demande : ' + (info.numero || '') + (info.code && info.code !== '*' ? ' (code ordinateur ' + info.code + ')' : '') + '.';
       $('#waNotify').href = 'https://wa.me/221773344537?text=' + encodeURIComponent(msg);
     } else if (st === 'validee') {
       $('#stIcon').textContent = '✓';
       $('#stTitle').textContent = 'Ta licence est prête !';
-      $('#stText').textContent = 'Licence à vie pour l’ordinateur ' + (info.code || '') + '.';
+      $('#stText').textContent = info.code && info.code !== '*' ? 'Licence à vie pour l’ordinateur ' + info.code + '.' : 'Licence à vie : elle se lie au premier ordinateur où tu l’actives.';
       $('#stKey').textContent = info.court || info.cle || '';
+      $('#dlBtn').href = '/api/telecharger?' + (info.court ? 'c=' + encodeURIComponent(info.court) : 'cle=' + encodeURIComponent(info.cle || ''));
     } else {
       $('#stIcon').textContent = '!';
       $('#stTitle').textContent = 'Demande non validée';

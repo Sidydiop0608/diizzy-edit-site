@@ -28,6 +28,7 @@
     $('#hello').textContent = /^Testeur \d+$/.test(info.nom || '') ? '' : (info.nom || '') + ' ';
     $('#fin').textContent = finFr(info.fin);
     $('#key').textContent = code;
+    $('#dlBtn').href = '/api/telecharger?' + (/^DZ-/.test(code) ? 'c=' : 'cle=') + encodeURIComponent(code);
     $('#key').classList.toggle('short', code.length < 30);
     $('#fb').href = 'https://wa.me/221773344537?text=' + encodeURIComponent('Salut Diizzy Studio ! Voici mon avis sur Diizzy Edit : ');
     $('#copy').onclick = function () {

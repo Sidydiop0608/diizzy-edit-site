@@ -23,7 +23,7 @@
   <div class="lhead">
     <p class="kicker">LICENCE À VIE · 1 ORDINATEUR</p>
     <h1>Obtenir ma licence Diizzy Edit</h1>
-    <p class="sub">Trois étapes, et ta clé d’activation s’affiche ici dès que ton paiement est vérifié.</p>
+    <p class="sub">Paie, envoie ta demande : dès que ton paiement est vérifié, ton code d’activation et le téléchargement du plugin s’affichent ici.</p>
   </div>
 
   <!-- ============ FORMULAIRE ============ -->
@@ -40,22 +40,13 @@
       <li class="step">
         <span class="num">2</span>
         <div class="step-body">
-          <h2>Copie ton code ordinateur</h2>
-          <p>Dans Photoshop : <b>Fenêtre → Extensions (héritées) → Diizzy Edit</b>. L’écran « Licence » affiche ton code, par exemple <span class="mono">7F3A-91C2-0B5E</span>. Le bouton « Obtenir ma licence » du panneau remplit ce code pour toi.</p>
-          <p>Pas encore installé, ou ancienne version ? Télécharge la dernière version (Windows et Mac), dézippe-la et lance <b>INSTALLER</b>.</p>
-          <a class="btn btn-ghost" href="diizzy-edit-plugin.bin" download="Diizzy_Edit_Windows_Mac.zip">⬇ Télécharger Diizzy Edit 1.0.0</a>
-        </div>
-      </li>
-      <li class="step">
-        <span class="num">3</span>
-        <div class="step-body">
           <h2>Envoie ta demande</h2>
           <form id="form" novalidate autocomplete="on">
             <div class="grid">
               <label>Nom complet *<input name="nom" id="nom" required maxlength="80" autocomplete="name" placeholder="Ex. Awa Ndiaye"></label>
               <label>Numéro WhatsApp *<input name="tel" id="tel" required maxlength="25" inputmode="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67"></label>
               <label>Email <span class="opt">(facultatif)</span><input name="email" id="email" type="email" maxlength="80" autocomplete="email" placeholder="toi@exemple.com"></label>
-              <label>Code ordinateur *<input name="code" id="code" required maxlength="14" class="mono" autocomplete="off" placeholder="7F3A-91C2-0B5E"></label>
+              <label>Code ordinateur <span class="opt">(facultatif)</span><input name="code" id="code" maxlength="14" class="mono" autocomplete="off" placeholder="7F3A-91C2-0B5E"></label>
               <label>Moyen de paiement
                 <select name="pay" id="pay"><option>Wave</option><option>Orange Money</option><option>Free Money</option><option>Autre</option></select>
               </label>
@@ -64,9 +55,17 @@
             <!-- champ piège anti-robots : laisser vide -->
             <div class="hp" aria-hidden="true"><label>Site web<input name="site" id="site" tabindex="-1" autocomplete="off"></label></div>
             <label class="consent"><input type="checkbox" id="ok" required> J’ai payé ma licence et mes informations sont exactes.</label>
+            <p class="tiny">Pas encore de plugin ? Laisse le code ordinateur vide : ta licence se liera au premier ordinateur où tu l’actives.</p>
             <button class="btn btn-amber btn-block" type="submit" id="send">Envoyer ma demande</button>
             <p class="err" id="err" role="alert"></p>
           </form>
+        </div>
+      </li>
+      <li class="step">
+        <span class="num">3</span>
+        <div class="step-body">
+          <h2>Télécharge et active</h2>
+          <p>Une fois ton paiement vérifié, cette page affiche ton code d’activation et le bouton de téléchargement du plugin.</p>
         </div>
       </li>
     </ol>
@@ -91,15 +90,18 @@
 
       <div id="stOk" hidden>
         <div class="keybox mono" id="stKey"></div>
-        <button class="btn btn-amber" id="copyKey">Copier mon code</button>
+        <div class="actions">
+          <button class="btn btn-amber" id="copyKey">Copier mon code</button>
+          <a class="btn btn-ghost" id="dlBtn" href="#">⬇ Télécharger Diizzy Edit</a>
+        </div>
         <div class="howto">
-          <h3>Activer Diizzy Edit</h3>
+          <h3>Installer puis activer Diizzy Edit</h3>
           <ol>
+            <li>Télécharge le plugin (Windows et Mac), dézippe-le et lance <b>INSTALLER</b>.</li>
             <li>Ouvre Photoshop, puis <b>Fenêtre → Extensions (héritées) → Diizzy Edit</b>.</li>
-            <li>Colle ton code dans l’écran <b>Licence</b>.</li>
-            <li>Clique sur <b>Activer</b> (avec Internet). C’est fini, pour toujours !</li>
+            <li>Colle ton code dans l’écran <b>Licence</b> et clique sur <b>Activer</b> (avec Internet). C’est fini, pour toujours !</li>
           </ol>
-          <p>Besoin de réinstaller ou de mettre à jour ? <a href="diizzy-edit-plugin.bin" download="Diizzy_Edit_Windows_Mac.zip">Télécharger Diizzy Edit 1.0.0</a> (Windows et Mac).</p>
+          <p class="tiny">Ta licence fonctionne sur un seul ordinateur : celui où tu l’actives en premier. Garde cette page : le bouton de téléchargement reste disponible pour réinstaller.</p>
         </div>
       </div>
 

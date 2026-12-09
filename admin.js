@@ -20,7 +20,7 @@
   const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const msgTpl = () => (config.msg && config.msg.trim()) || DEFAULT_MSG;
   function waNumber(t) { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 9 && /^[37]/.test(d)) d = '221' + d; return d; }
-  const message = (s) => (s.expire ? ESSAI_MSG.replace(/\{fin\}/g, finFr(s.expire)).replace(/\{lien\}/g, lienEssai(s)) : msgTpl()).replace(/\{nom\}/g, s.nom).replace(/\{cle\}/g, s.court || s.cle).replace(/\{code\}/g, s.code === '*' ? 'tous tes ordinateurs' : s.code);
+  const message = (s) => (s.expire ? ESSAI_MSG.replace(/\{fin\}/g, finFr(s.expire)).replace(/\{lien\}/g, lienEssai(s)) : msgTpl()).replace(/\{nom\}/g, s.nom).replace(/\{cle\}/g, s.court || s.cle).replace(/\{code\}/g, s.code === '*' ? 'le premier ordinateur où tu l’actives' : s.code);
   const lienEssai = (s) => location.origin + '/essai#' + (s.court || s.cle);
   const waLink = (s) => 'https://wa.me/' + waNumber(s.tel) + '?text=' + encodeURIComponent(message(s));
   let regionNames = null; try { regionNames = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) { /* ancien navigateur */ }
@@ -161,7 +161,7 @@
         <div class="req-top"><span class="avatar">${esc(initials(d.nom))}</span><div><b>${esc(d.nom)}</b><div class="req-num">${esc(d.numero)} · ${dateHeure(d.cree)}</div></div><span class="st ${d.statut}">${LAB[d.statut] || d.statut}</span></div>
         <div class="req-grid">
           <span><small>WhatsApp</small><i>${esc(d.tel)}</i></span>
-          <span><small>Code ordinateur</small><i class="mono">${esc(d.code)}</i></span>
+          <span><small>Code ordinateur</small><i class="mono">${d.code === '*' ? '1er PC qui active' : esc(d.code)}</i></span>
           <span><small>Paiement</small><i>${esc(d.pay)} · ${fmt(d.montant)}</i></span>
           <span><small>Référence</small><i class="mono">${esc(d.ref)}</i></span>
           ${d.email ? `<span><small>Email</small><i>${esc(d.email)}</i></span>` : ''}
@@ -309,7 +309,7 @@
       <td class="c-date">${dateFr(x.date)}</td>
       <td class="c-nom"><b>${esc(x.nom)}</b>${x.note ? `<br><small class="muted">${esc(x.note)}</small>` : ''}</td>
       <td>${esc(x.tel || '')}${x.tel && x.email ? '<br>' : ''}<small class="muted">${esc(x.email || '')}</small></td>
-      <td><span class="mono">${x.code === '*' ? '<span class="pill">Tous</span>' : esc(x.code)}</span></td>
+      <td><span class="mono">${x.code === '*' ? '<span class="pill">1er PC</span>' : esc(x.code)}</span></td>
       <td class="amount">${fmt(x.prix)}</td>
       <td>${x.expire ? `<span class="pill ${fini(x.expire) ? 'fini' : 'essai'}">${fini(x.expire) ? 'Essai terminé' : 'Essai → ' + finFr(x.expire)}</span>` : `<span class="pill">${esc(x.pay || '—')}</span>`}${x.ref ? `<br><small class="muted">${esc(x.ref)}</small>` : ''}</td>
       <td class="c-act"><div class="rowact">
@@ -335,7 +335,7 @@
   const COLS = ['date', 'nom', 'contact', 'code_ordinateur', 'cle', 'telephone', 'email', 'montant', 'paiement', 'reference', 'note'];
   const csvCell = (v) => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   $('#expCsv').onclick = () => {
-    const lines = [COLS.join(';')].concat(sales.slice().reverse().map((x) => [x.date, x.nom, x.tel || x.email, x.code === '*' ? 'tous' : x.code, x.cle, x.tel, x.email, x.prix, x.pay, x.ref, x.note].map(csvCell).join(';')));
+    const lines = [COLS.join(';')].concat(sales.slice().reverse().map((x) => [x.date, x.nom, x.tel || x.email, x.code === '*' ? '1er PC' : x.code, x.cle, x.tel, x.email, x.prix, x.pay, x.ref, x.note].map(csvCell).join(';')));
     download('diizzy_edit_ventes_' + today() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
   };
   function parseCsv(text) {
@@ -368,7 +368,7 @@
     const known = sales.find((s) => s.cle === v.replace(/\s+/g, ''));
     out.innerHTML = `<div class="chk good"><span class="ok">✓ Clé authentique Diizzy Studio</span>
       <span>Client : <b>${esc(r.nom)}</b></span>${r.contact ? `<span>Contact : <b>${esc(r.contact)}</b></span>` : ''}
-      <span>Ordinateur : <b>${r.code === '*' ? 'tous ses ordinateurs' : esc(r.code)}</b></span>
+      <span>Ordinateur : <b>${r.code === '*' ? 'le 1er ordinateur qui l’active' : esc(r.code)}</b></span>
       <span>Créée le : <b>${dateFr(r.date)}</b></span>${r.expire ? `<span>Type : <b>Essai gratuit jusqu’au ${finFr(r.expire)}${fini(r.expire) ? ' (terminé)' : ''}</b></span>` : '<span>Type : <b>Licence à vie</b></span>'}
       <span class="muted">${known ? 'Cette vente est dans ta liste.' : 'Cette clé n’est pas dans ta liste de ventes.'}</span></div>`;
   };

@@ -45,6 +45,12 @@
   force = true
 
 # Copies du plugin envoyées par erreur sur GitHub : jamais visibles sur le web
+# Le plugin ne se télécharge qu'avec un code valide : /api/telecharger?c=DZ-…
+[[redirects]]
+  from = "/diizzy-edit-plugin.bin"
+  to = "/404"
+  status = 404
+  force = true
 [[redirects]]
   from = "/build-plugin.mjs"
   to = "/404"
