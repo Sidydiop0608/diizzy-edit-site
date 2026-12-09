@@ -91,3 +91,14 @@ input:focus, select:focus { outline: none; border-color: var(--amber); }
 @media (max-width: 640px) { #vOk .step-body .btn, .feedback .btn { width: 100%; } }
 
 #vOk .keybox.short, #stKey { text-align: center; font-size: clamp(20px, 5vw, 26px); letter-spacing: 2px; color: var(--amber); font-weight: 700; }
+
+/* ---------- guide d'installation */
+.os-top { margin-top: 18px; }
+.cmd { margin: 4px 0 0; padding: 14px 16px; background: var(--bg); border: 1px solid var(--line2); border-radius: 10px; color: #FFD27A; font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; user-select: all; }
+.codein { display: block; margin-top: 8px; width: 100%; max-width: 280px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line2); background: var(--bg); color: var(--white); font-size: 16px; letter-spacing: 1px; }
+.codein:focus { outline: none; border-color: var(--amber); }
+.howto h3 + .mini, .howto .mini + h3 { margin-top: 10px; }
+.howto .mini + h3 { margin-top: 22px; }
+.guide { color: var(--amber); font-weight: 600; font-size: 14px; text-align: center; }
+#osMac { display: grid; gap: 10px; }
+#osMac[hidden] { display: none; }

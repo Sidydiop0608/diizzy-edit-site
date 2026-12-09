@@ -70,11 +70,17 @@
             <li>Ouvre le dossier extrait et double-clique sur <b>INSTALLER.bat</b>. Si Windows affiche un avertissement : <b>Informations complémentaires → Exécuter quand même</b>.</li>
             <li>Attends <b>« INSTALLATION TERMINÉE »</b> (5 à 10 min, Internet nécessaire).</li>
           </ol>
-          <ol class="mini" id="osMac" hidden>
-            <li>Double-clique sur le fichier téléchargé pour l’extraire.</li>
-            <li>Dans le dossier, <b>clic droit sur « INSTALLER (Mac).command » → Ouvrir</b>, puis confirme <b>Ouvrir</b>.</li>
-            <li>Attends <b>« INSTALLATION TERMINÉE »</b> (5 à 10 min, Internet nécessaire).</li>
-          </ol>
+          <div id="osMac" hidden>
+            <ol class="mini">
+              <li><b>Quitte Photoshop</b> (Cmd+Q).</li>
+              <li>Ouvre l’app <b>Terminal</b> (Cmd+Espace, tape Terminal, Entrée).</li>
+              <li>Copie cette commande, colle-la dans Terminal et appuie sur <b>Entrée</b>. Elle télécharge et installe tout, sans blocage de sécurité :</li>
+            </ol>
+            <pre class="cmd mono" id="cmdMac"></pre>
+            <button class="btn btn-amber" id="copyMac">Copier la commande</button>
+            <p class="tiny">Attends <b>« INSTALLATION TERMINÉE »</b> (5 à 10 min, Internet nécessaire).</p>
+          </div>
+          <p class="tiny"><a id="guideLink" href="installation">Guide d’installation détaillé (Windows et Mac) et solutions si le panneau n’apparaît pas →</a></p>
         </div>
       </li>
       <li class="step">

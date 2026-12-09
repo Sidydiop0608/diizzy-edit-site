@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide d’installation · Diizzy Edit</title>
+  <meta name="description" content="Installer Diizzy Edit sur Windows ou Mac, pas à pas, et faire apparaître le panneau dans Photoshop.">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="licence.css">
+</head>
+<body>
+<header class="lh">
+  <div class="lwrap lh-in">
+    <a href="./" class="lh-logo"><img src="img/logo-diizzy-edit-blanc.svg" alt="Diizzy Edit — accueil" width="96" height="48"></a>
+    <a href="./" class="lh-back">← Retour au site</a>
+  </div>
+</header>
+
+<main class="lwrap lmain">
+  <div class="lhead">
+    <p class="kicker">GUIDE D’INSTALLATION</p>
+    <h1>Installer Diizzy Edit</h1>
+    <p class="sub">Windows 10/11 ou macOS 11 et plus · Photoshop 2022 ou plus récent · 5 à 10 minutes avec Internet.</p>
+    <div class="os os-top">
+      <button class="os-btn active" data-os="win">Windows</button>
+      <button class="os-btn" data-os="mac">Mac</button>
+    </div>
+  </div>
+
+  <!-- ===================================================== WINDOWS -->
+  <ol class="steps" id="gWin">
+    <li class="step">
+      <span class="num">1</span>
+      <div class="step-body">
+        <h2>Télécharge et extrais le plugin</h2>
+        <p>Le bouton de téléchargement se trouve sur ta page d’essai ou ta page de licence (après validation du paiement).</p>
+        <p>Clic droit sur <b>Diizzy_Edit_Windows_Mac.zip</b> → <b>Extraire tout…</b> → <b>Extraire</b>. L’installation ne marche pas depuis le fichier zip fermé.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">2</span>
+      <div class="step-body">
+        <h2>Ferme Photoshop, puis lance l’installation</h2>
+        <p>Dans le dossier extrait, ouvre <b>Diizzy Edit</b> et double-clique sur <b>INSTALLER.bat</b>.</p>
+        <p>Si Windows affiche « Windows a protégé votre ordinateur » : clique <b>Informations complémentaires</b> → <b>Exécuter quand même</b>.</p>
+        <p>Une fenêtre noire affiche les étapes. Attends <b>« INSTALLATION TERMINÉE »</b> et appuie sur Entrée.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">3</span>
+      <div class="step-body">
+        <h2>Ouvre le panneau dans Photoshop</h2>
+        <p>Ouvre Photoshop, puis <b>Fenêtre → Extensions (héritées) → Diizzy Edit</b>. Dans Photoshop 2022, le menu s’appelle parfois simplement <b>Extensions</b>.</p>
+        <p>Colle ton code d’activation dans l’écran <b>Licence</b> et clique <b>Activer</b> (Internet nécessaire).</p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="howto" id="hWin">
+    <h3>Le panneau n’apparaît pas (Windows) ?</h3>
+    <ul class="mini">
+      <li><b>Quitte complètement Photoshop</b>, relance <b>INSTALLER.bat</b>, puis rouvre Photoshop. Photoshop ne voit les nouveaux panneaux qu’au démarrage.</li>
+      <li>Ton antivirus a peut-être bloqué l’installation : autorise <b>INSTALLER.bat</b> puis relance-le.</li>
+      <li>Toujours rien ? Envoie-nous une capture et le fichier <span class="mono">%LOCALAPPDATA%\EclatRetouche\panneau.log</span> sur WhatsApp.</li>
+    </ul>
+  </div>
+
+  <!-- ===================================================== MAC -->
+  <ol class="steps" id="gMac" hidden>
+    <li class="step">
+      <span class="num">1</span>
+      <div class="step-body">
+        <h2>Quitte Photoshop</h2>
+        <p>Menu <b>Photoshop → Quitter Photoshop</b> (ou <b>Cmd+Q</b>). Photoshop ne voit les nouveaux panneaux qu’au démarrage : c’est la cause n° 1 du panneau invisible.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">2</span>
+      <div class="step-body">
+        <h2>Installe avec une seule commande (méthode conseillée)</h2>
+        <p>Cette méthode évite les blocages de sécurité du Mac : elle télécharge et installe tout d’un coup.</p>
+        <ol class="mini">
+          <li>Ouvre l’app <b>Terminal</b> : <b>Cmd+Espace</b>, tape <b>Terminal</b>, appuie sur Entrée.</li>
+          <li id="codeLine">Colle ton code d’activation ici :
+            <input class="codein mono" id="codeIn" placeholder="DZ-XXXX-XXXX-XXXX" maxlength="17" autocomplete="off" spellcheck="false"></li>
+          <li>Copie la commande ci-dessous, colle-la dans Terminal (<b>Cmd+V</b>) et appuie sur <b>Entrée</b> :</li>
+        </ol>
+        <pre class="cmd mono" id="cmdMac"></pre>
+        <button class="btn btn-amber" id="copyMac">Copier la commande</button>
+        <p class="tiny">Attends <b>« INSTALLATION TERMINÉE »</b> (5 à 10 min) puis appuie sur Entrée. Aucun mot de passe n’est demandé.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">3</span>
+      <div class="step-body">
+        <h2>Ouvre le panneau dans Photoshop</h2>
+        <p>Ouvre Photoshop, puis <b>Fenêtre → Extensions (héritées) → Diizzy Edit</b>. Colle ton code dans l’écran <b>Licence</b> et clique <b>Activer</b>.</p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="howto" id="hMac" hidden>
+    <h3>Autre méthode : avec le fichier téléchargé</h3>
+    <ol class="mini">
+      <li>Double-clique sur <b>Diizzy_Edit_Windows_Mac.zip</b> pour l’extraire, puis ouvre le dossier <b>Diizzy Edit</b>.</li>
+      <li>Double-clique sur <b>INSTALLER (Mac).command</b>.</li>
+      <li>Si le Mac affiche « Apple ne peut pas vérifier… » : ouvre <b>Réglages Système → Confidentialité et sécurité</b>, descends en bas et clique <b>Ouvrir quand même</b>, puis confirme.
+        <br><span class="tiny">Sur macOS 13 et 14, tu peux aussi faire <b>clic droit → Ouvrir</b> sur le fichier.</span></li>
+    </ol>
+
+    <h3>Le panneau n’apparaît pas dans Fenêtre → Extensions (héritées) ?</h3>
+    <ol class="mini">
+      <li>Quitte complètement Photoshop (<b>Cmd+Q</b>).</li>
+      <li>Ouvre <b>Terminal</b>, colle cette commande de réparation et appuie sur Entrée :</li>
+    </ol>
+    <pre class="cmd mono" id="cmdFix">for v in 9 10 11 12 13 14 15 16; do defaults write com.adobe.CSXS.$v PlayerDebugMode 1; done; killall cfprefsd; xattr -dr com.apple.quarantine "$HOME/Library/Application Support/Adobe/CEP/extensions/com.eclat.retouche"; echo "Réparé : rouvre Photoshop."</pre>
+    <button class="btn btn-ghost" id="copyFix">Copier la commande de réparation</button>
+    <p class="tiny">Tu peux aussi lancer <b>REPARER le panneau (Mac).command</b>, présent dans le dossier du plugin. Rouvre ensuite Photoshop.</p>
+    <p class="tiny">Toujours rien ? Envoie-nous une capture et le fichier <b>installation.log</b> (dans le dossier du plugin) sur WhatsApp.</p>
+  </div>
+
+  <div class="howto">
+    <h3>Besoin d’aide ?</h3>
+    <p>Écris-nous avec une capture d’écran : on te répond vite.</p>
+    <a class="btn btn-wa" href="https://wa.me/221773344537?text=Bonjour%20Diizzy%20Studio%2C%20j%E2%80%99ai%20besoin%20d%E2%80%99aide%20pour%20installer%20Diizzy%20Edit." target="_blank" rel="noopener">WhatsApp 77 334 45 37</a>
+  </div>
+</main>
+
+<footer class="lfoot"><div class="lwrap">© 2026 Diizzy Studio · <a href="https://wa.me/221773344537" target="_blank" rel="noopener">WhatsApp 77 334 45 37</a></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="installation.js" defer></script>
+</body>
+</html>

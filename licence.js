@@ -66,6 +66,7 @@
       $('#stTitle').textContent = 'Ta licence est prête !';
       $('#stText').textContent = info.code && info.code !== '*' ? 'Licence à vie pour l’ordinateur ' + info.code + '.' : 'Licence à vie : elle se lie au premier ordinateur où tu l’actives.';
       $('#stKey').textContent = info.court || info.cle || '';
+      if (info.court) $('#guideLink').href = 'installation#' + info.court;
       $('#dlBtn').href = '/api/telecharger?' + (info.court ? 'c=' + encodeURIComponent(info.court) : 'cle=' + encodeURIComponent(info.cle || ''));
     } else {
       $('#stIcon').textContent = '!';

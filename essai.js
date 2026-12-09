@@ -29,6 +29,14 @@
     $('#fin').textContent = finFr(info.fin);
     $('#key').textContent = code;
     $('#dlBtn').href = '/api/telecharger?' + (/^DZ-/.test(code) ? 'c=' : 'cle=') + encodeURIComponent(code);
+    var dl = location.origin + '/api/telecharger?' + (/^DZ-/.test(code) ? 'c=' : 'cle=') + encodeURIComponent(code);
+    $('#cmdMac').textContent = 'curl -fL "' + dl + '" -o /tmp/diizzy.zip && rm -rf /tmp/diizzy && ditto -x -k /tmp/diizzy.zip /tmp/diizzy && bash "/tmp/diizzy/Diizzy Edit/install_mac.sh"';
+    $('#copyMac').onclick = function () {
+      (navigator.clipboard ? navigator.clipboard.writeText($('#cmdMac').textContent) : Promise.reject()).then(function () { toast('Commande copiée ✓'); }, function () {
+        var r = document.createRange(); r.selectNodeContents($('#cmdMac')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Commande sélectionnée : fais Cmd+C');
+      });
+    };
+    if (/^DZ-/.test(code)) $('#guideLink').href = 'installation#' + code;
     $('#key').classList.toggle('short', code.length < 30);
     $('#fb').href = 'https://wa.me/221773344537?text=' + encodeURIComponent('Salut Diizzy Studio ! Voici mon avis sur Diizzy Edit : ');
     $('#copy').onclick = function () {
