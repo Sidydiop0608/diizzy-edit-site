@@ -29,8 +29,31 @@ echo "=============================================="
 curl -s -m 2 -X POST http://127.0.0.1:47821/quit >/dev/null 2>&1
 pkill -f 'EclatRetouche/engine/server.py' >/dev/null 2>&1
 
-step 1 "Préparation du dossier $ROOT"
+# Photoshop doit être fermé pendant l'installation (sinon il ne voit pas le panneau)
+ps_ouvert() { [ "$(osascript -e 'application id "com.adobe.Photoshop" is running' 2>/dev/null)" = "true" ]; }
+if ps_ouvert; then
+  echo ""
+  echo ">>> Photoshop est ouvert. Enregistrez votre travail, puis QUITTEZ Photoshop (Cmd+Q)."
+  echo "    L'installation continue toute seule dès que Photoshop est fermé..."
+  while ps_ouvert; do sleep 2; done
+  echo "    Photoshop est fermé, on continue."
+fi
+
+step 1 "Installation du panneau dans Photoshop"
 mkdir -p "$ROOT" || fail "Impossible de créer $ROOT"
+rm -rf "$ROOT/cep"; cp -R "$HERE/cep" "$ROOT/cep"
+DEST="$HOME/Library/Application Support/Adobe/CEP/extensions/com.eclat.retouche"
+rm -rf "$DEST"; mkdir -p "$(dirname "$DEST")"; cp -R "$HERE/cep" "$DEST" || fail "Copie du panneau impossible."
+xattr -dr com.apple.quarantine "$DEST" "$ROOT/cep" >/dev/null 2>&1
+# panneau non signé autorisé (Photoshop 2022 à 2026 et suivants)
+for v in 9 10 11 12 13 14 15 16; do defaults write "com.adobe.CSXS.$v" PlayerDebugMode 1; done
+killall cfprefsd >/dev/null 2>&1
+[ -f "$DEST/CSXS/manifest.xml" ] || fail "Le panneau n'a pas été copié dans $DEST"
+cp "$HERE/METTRE_A_JOUR_PANNEAU.jsx" "$ROOT/" 2>/dev/null
+for f in "$HERE"/outils/*.command "$HERE"/*REPARER*.command; do [ -f "$f" ] && cp "$f" "$ROOT/" && chmod +x "$ROOT/$(basename "$f")"; done
+echo "  Panneau installé."
+
+step 2 "Préparation du moteur de retouche"
 if [ -d "$ENG" ]; then
   # on conserve les modèles déjà téléchargés
   find "$ENG" -mindepth 1 -maxdepth 1 ! -name models -exec rm -rf {} +
@@ -38,7 +61,7 @@ fi
 mkdir -p "$ENG"
 cp -R "$HERE/engine/." "$ENG/" || fail "Copie du moteur impossible."
 
-step 2 "Installation de Python (privé, ~25 Mo)"
+step 3 "Installation de Python (privé, ~25 Mo)"
 if [ ! -x "$PY/bin/python3" ]; then
   ARCH="$(uname -m)"
   if [ "$ARCH" = "arm64" ]; then TRIPLE="aarch64-apple-darwin"; else TRIPLE="x86_64-apple-darwin"; fi
@@ -59,12 +82,12 @@ else
 fi
 xattr -dr com.apple.quarantine "$PY" >/dev/null 2>&1
 
-step 3 "Installation des bibliothèques d'IA (~300 Mo, quelques minutes)"
+step 4 "Installation des bibliothèques d'IA (~300 Mo, quelques minutes)"
 "$PY/bin/python3" -m pip install --upgrade --no-warn-script-location pip >/dev/null
 "$PY/bin/python3" -m pip install --upgrade --no-warn-script-location -r "$ENG/requirements.txt" \
   || fail "Installation des bibliothèques impossible (voir installation.log)."
 
-step 4 "Téléchargement des modèles d'IA"
+step 5 "Téléchargement des modèles d'IA"
 MOD="$ENG/models"; mkdir -p "$MOD"
 get_model() {
   if [ ! -f "$MOD/$1" ] || [ "$(stat -f%z "$MOD/$1")" -lt 100000 ]; then echo "  $1"; download "$2" "$MOD/$1"; else echo "  $1 (déjà présent)"; fi
@@ -72,7 +95,7 @@ get_model() {
 get_model selfie_multiclass_256x256.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
 get_model face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
 
-step 5 "Démarrage automatique du moteur avec le Mac"
+step 6 "Démarrage automatique du moteur avec le Mac"
 AGENT="$HOME/Library/LaunchAgents/com.diizzy.edit.moteur.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$AGENT" <<PLIST
@@ -89,7 +112,7 @@ launchctl unload "$AGENT" >/dev/null 2>&1
 launchctl load "$AGENT" >/dev/null 2>&1 || (cd "$ENG" && nohup "$PY/bin/python3" "$ENG/server.py" >/dev/null 2>&1 &)
 for f in "$HERE"/outils/*.command; do [ -f "$f" ] && cp "$f" "$ROOT/" && chmod +x "$ROOT/$(basename "$f")"; done
 
-step 6 "Vérification du moteur"
+step 7 "Vérification du moteur"
 OK=0
 for i in $(seq 1 40); do
   sleep 2
@@ -97,18 +120,11 @@ for i in $(seq 1 40); do
 done
 if [ $OK = 1 ]; then echo "  Moteur prêt."; else echo "  Le moteur ne répond pas encore. Voir $ENG/moteur.log"; fi
 
-step 7 "Installation du panneau dans Photoshop"
-rm -rf "$ROOT/cep"; cp -R "$HERE/cep" "$ROOT/cep"
-DEST="$HOME/Library/Application Support/Adobe/CEP/extensions/com.eclat.retouche"
-rm -rf "$DEST"; mkdir -p "$(dirname "$DEST")"; cp -R "$HERE/cep" "$DEST" || fail "Copie du panneau impossible."
-xattr -dr com.apple.quarantine "$DEST" "$ROOT/cep" >/dev/null 2>&1
-# panneau non signé autorisé (Photoshop 2022 à 2026 et suivants)
-for v in 9 10 11 12 13 14; do defaults write "com.adobe.CSXS.$v" PlayerDebugMode 1; done
-killall cfprefsd >/dev/null 2>&1
-cp "$HERE/METTRE_A_JOUR_PANNEAU.jsx" "$ROOT/" 2>/dev/null
-echo "  Panneau installé. Redémarrez Photoshop : menu Fenêtre > Extensions (héritées) > Diizzy Edit."
-
 echo ""
 echo "INSTALLATION TERMINÉE"
+echo ""
+echo "Ouvrez Photoshop, puis : menu Fenêtre > Extensions (héritées) > Diizzy Edit."
+echo "Si le panneau n'apparaît pas : quittez Photoshop (Cmd+Q) et lancez"
+echo "« REPARER le panneau (Mac).command »."
 echo ""
 read -r -p "Appuyez sur Entrée pour fermer" _

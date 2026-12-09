@@ -21,12 +21,21 @@ A. INSTALLER SUR WINDOWS (une seule fois, 5 à 10 minutes)
 
 B. INSTALLER SUR MAC (une seule fois, 5 à 10 minutes)
 -----------------------------------------------------
-1. Double-cliquez le fichier ZIP pour l'extraire.
-2. Ouvrez le dossier extrait, faites un CLIC DROIT sur « INSTALLER (Mac).command »
-   puis « Ouvrir », et confirmez « Ouvrir » (première fois seulement : le Mac
-   demande confirmation pour les fichiers téléchargés).
-3. Une fenêtre Terminal affiche les étapes 1 à 7. Attendez
-   « INSTALLATION TERMINÉE », puis appuyez sur Entrée.
+IMPORTANT : quittez d'abord Photoshop (Cmd+Q). Photoshop ne voit les nouveaux
+panneaux qu'au démarrage.
+
+Méthode conseillée (évite les blocages de sécurité du Mac) :
+1. Ouvrez la page https://diizzyedit.com/installation (onglet Mac).
+2. Collez votre code d'activation : la page prépare une commande.
+3. Ouvrez l'app Terminal (Cmd+Espace, tapez Terminal), collez la commande
+   et appuyez sur Entrée. Attendez « INSTALLATION TERMINÉE ».
+
+Autre méthode (avec ce dossier) :
+1. Double-cliquez sur « INSTALLER (Mac).command ».
+2. Si le Mac affiche « Apple ne peut pas vérifier… » : Réglages Système >
+   Confidentialité et sécurité > tout en bas, « Ouvrir quand même ».
+   (macOS 13 et 14 : clic droit sur le fichier > Ouvrir.)
+3. Attendez « INSTALLATION TERMINÉE », puis appuyez sur Entrée.
    Aucun mot de passe administrateur n'est demandé.
 
 L'installation fait tout ceci automatiquement (Windows et Mac) :
@@ -40,20 +49,24 @@ C. OÙ TROUVER LE PANNEAU
 ------------------------
 Redémarrez Photoshop, puis : menu Fenêtre > Extensions (héritées) > Diizzy Edit.
 (Dans certaines versions de Photoshop 2022, le menu s'appelle simplement « Extensions ».)
+
+Le panneau n'apparaît pas ?
+- Windows : quittez Photoshop, relancez INSTALLER.bat, rouvrez Photoshop.
+- Mac : quittez Photoshop (Cmd+Q), lancez « REPARER le panneau (Mac).command »
+  (dans ce dossier), puis rouvrez Photoshop.
+Guide complet : https://diizzyedit.com/installation
 Le moteur IA démarre tout seul quand le panneau s'ouvre (environ 20 secondes
 la première fois). Un clic sur le voyant « Moteur » le redémarre.
 
 
-D. ACTIVER LA LICENCE À VIE (une seule fois)
---------------------------------------------
-À la première ouverture, le panneau affiche « Activer votre licence à vie » :
-1. Cliquez « Copier » à côté du « Code de cet ordinateur » et envoyez ce code
-   à Diizzy Studio avec votre preuve d'achat.
-2. Vous recevez une clé qui commence par DZE1-. Collez-la dans le panneau,
-   cliquez « Activer ». C'est fait, pour toujours : aucun abonnement.
-La licence est liée à votre ordinateur. Si vous changez d'ordinateur,
-envoyez le nouveau code à Diizzy Studio.
-Réinstaller ou mettre à jour le plugin ne demande pas de nouvelle clé.
+D. ACTIVER VOTRE CODE (une seule fois)
+--------------------------------------
+À la première ouverture, le panneau affiche l'écran « Licence » :
+collez votre code d'activation (il ressemble à DZ-K7QM-4XPA-9TRW et se trouve
+sur votre page de licence ou d'essai), puis cliquez « Activer » (Internet nécessaire).
+Le code se lie au premier ordinateur où il est activé : 1 licence = 1 ordinateur.
+Si vous changez d'ordinateur, écrivez à Diizzy Studio (WhatsApp 77 334 45 37).
+Réinstaller ou mettre à jour le plugin ne demande pas de nouveau code.
 
 
 E. UTILISER LE PLUGIN
