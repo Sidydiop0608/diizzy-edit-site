@@ -11,7 +11,7 @@ ENG="$ROOT/engine"
 LOG="$HERE/installation.log"
 exec > >(tee "$LOG") 2>&1
 
-step() { echo ""; echo "[$1/7] $2"; }
+step() { echo ""; echo "[$1/8] $2"; }
 fail() { echo ""; echo "ERREUR : $1"; echo "Envoyez le fichier installation.log pour obtenir de l'aide."; echo ""; read -r -p "Appuyez sur Entrée pour fermer" _; exit 1; }
 download() {
   for i in 1 2 3; do
@@ -53,7 +53,17 @@ cp "$HERE/METTRE_A_JOUR_PANNEAU.jsx" "$ROOT/" 2>/dev/null
 for f in "$HERE"/outils/*.command "$HERE"/*REPARER*.command; do [ -f "$f" ] && cp "$f" "$ROOT/" && chmod +x "$ROOT/$(basename "$f")"; done
 echo "  Panneau installé."
 
-step 2 "Préparation du moteur de retouche"
+step 2 "Mac à puce Apple (M1 à M4) : Photoshop prêt à afficher le panneau"
+cp "$HERE/mac_rosetta.sh" "$ROOT/" 2>/dev/null
+if [ -f "$HERE/mac_rosetta.sh" ]; then
+  # shellcheck source=/dev/null
+  . "$HERE/mac_rosetta.sh"
+  dz_setup_rosetta
+else
+  echo "  (module Rosetta absent : étape ignorée)"
+fi
+
+step 3 "Préparation du moteur de retouche"
 if [ -d "$ENG" ]; then
   # on conserve les modèles déjà téléchargés
   find "$ENG" -mindepth 1 -maxdepth 1 ! -name models -exec rm -rf {} +
@@ -61,7 +71,7 @@ fi
 mkdir -p "$ENG"
 cp -R "$HERE/engine/." "$ENG/" || fail "Copie du moteur impossible."
 
-step 3 "Installation de Python (privé, ~25 Mo)"
+step 4 "Installation de Python (privé, ~25 Mo)"
 if [ ! -x "$PY/bin/python3" ]; then
   ARCH="$(uname -m)"
   if [ "$ARCH" = "arm64" ]; then TRIPLE="aarch64-apple-darwin"; else TRIPLE="x86_64-apple-darwin"; fi
@@ -82,12 +92,12 @@ else
 fi
 xattr -dr com.apple.quarantine "$PY" >/dev/null 2>&1
 
-step 4 "Installation des bibliothèques d'IA (~300 Mo, quelques minutes)"
+step 5 "Installation des bibliothèques d'IA (~300 Mo, quelques minutes)"
 "$PY/bin/python3" -m pip install --upgrade --no-warn-script-location pip >/dev/null
 "$PY/bin/python3" -m pip install --upgrade --no-warn-script-location -r "$ENG/requirements.txt" \
   || fail "Installation des bibliothèques impossible (voir installation.log)."
 
-step 5 "Téléchargement des modèles d'IA"
+step 6 "Téléchargement des modèles d'IA"
 MOD="$ENG/models"; mkdir -p "$MOD"
 get_model() {
   if [ ! -f "$MOD/$1" ] || [ "$(stat -f%z "$MOD/$1")" -lt 100000 ]; then echo "  $1"; download "$2" "$MOD/$1"; else echo "  $1 (déjà présent)"; fi
@@ -95,7 +105,7 @@ get_model() {
 get_model selfie_multiclass_256x256.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
 get_model face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
 
-step 6 "Démarrage automatique du moteur avec le Mac"
+step 7 "Démarrage automatique du moteur avec le Mac"
 AGENT="$HOME/Library/LaunchAgents/com.diizzy.edit.moteur.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$AGENT" <<PLIST
@@ -112,7 +122,7 @@ launchctl unload "$AGENT" >/dev/null 2>&1
 launchctl load "$AGENT" >/dev/null 2>&1 || (cd "$ENG" && nohup "$PY/bin/python3" "$ENG/server.py" >/dev/null 2>&1 &)
 for f in "$HERE"/outils/*.command; do [ -f "$f" ] && cp "$f" "$ROOT/" && chmod +x "$ROOT/$(basename "$f")"; done
 
-step 7 "Vérification du moteur"
+step 8 "Vérification du moteur"
 OK=0
 for i in $(seq 1 40); do
   sleep 2
@@ -121,10 +131,23 @@ done
 if [ $OK = 1 ]; then echo "  Moteur prêt."; else echo "  Le moteur ne répond pas encore. Voir $ENG/moteur.log"; fi
 
 echo ""
-echo "INSTALLATION TERMINÉE"
+echo "=============================================="
+echo "   INSTALLATION TERMINÉE"
+echo "=============================================="
 echo ""
-echo "Ouvrez Photoshop, puis : menu Fenêtre > Extensions (héritées) > Diizzy Edit."
-echo "Si le panneau n'apparaît pas : quittez Photoshop (Cmd+Q) et lancez"
-echo "« REPARER le panneau (Mac).command »."
+if [ "$(uname -m)" = "arm64" ] && [ -n "$DZ_LAUNCHER" ]; then
+  echo "IMPORTANT (Mac M1 à M4) : ouvrez TOUJOURS Photoshop avec l'icône"
+  echo "« Photoshop pour Diizzy Edit » (sur le Bureau). Sinon le panneau reste caché."
+  echo ""
+fi
+echo "Photoshop s'ouvre maintenant. Ensuite :"
+echo "  menu Fenêtre > Extensions (héritées) > Diizzy Edit"
+echo "  puis collez votre code d'activation."
 echo ""
+echo "Le menu « Extensions (héritées) » est grisé ? Photoshop > Réglages > Plug-ins :"
+echo "cochez « Charger les panneaux d'extension », puis quittez et rouvrez Photoshop"
+echo "avec l'icône « Photoshop pour Diizzy Edit »."
+echo ""
+if declare -f dz_open_photoshop >/dev/null; then dz_open_photoshop; fi
+
 read -r -p "Appuyez sur Entrée pour fermer" _

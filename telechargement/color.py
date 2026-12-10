@@ -120,13 +120,32 @@ def preset_lut(name):
     if name in _LUT_CACHE:
         return _LUT_CACHE[name]
     lut = None
+    path = os.path.join(LUT_DIR, name)
     try:
-        with open(os.path.join(LUT_DIR, name), 'r', encoding='utf-8', errors='ignore') as fh:
-            lut = parse_cube(fh.read())
-    except OSError:
+        if name.lower().endswith('.png'):
+            lut = png_lut(path)
+        else:
+            with open(path, 'r', encoding='utf-8', errors='ignore') as fh:
+                lut = parse_cube(fh.read())
+    except (OSError, ValueError):
         lut = None
     _LUT_CACHE[name] = lut
     return lut
+
+
+def png_lut(path):
+    """LUT 3D rangée dans une image PNG 16 bits (format compact du plugin) :
+    N lignes (vert) × N² colonnes (bleu × N + rouge)."""
+    img = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_UNCHANGED)
+    if img is None or img.ndim != 3:
+        return None
+    n = img.shape[0]
+    if img.shape[1] != n * n:
+        return None
+    rgb = cv2.cvtColor(img[..., :3], cv2.COLOR_BGR2RGB).astype(np.float32)
+    rgb /= 65535.0 if img.dtype == np.uint16 else 255.0
+    table = rgb.reshape(n, n, n, 3).transpose(1, 0, 2, 3)   # -> [bleu, vert, rouge]
+    return np.ascontiguousarray(table), np.zeros(3, np.float32), np.ones(3, np.float32)
 
 
 def skin_light(rgb, an, s):

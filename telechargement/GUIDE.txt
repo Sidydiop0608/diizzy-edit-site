@@ -36,7 +36,13 @@ Autre méthode (avec ce dossier) :
    Confidentialité et sécurité > tout en bas, « Ouvrir quand même ».
    (macOS 13 et 14 : clic droit sur le fichier > Ouvrir.)
 3. Attendez « INSTALLATION TERMINÉE », puis appuyez sur Entrée.
-   Aucun mot de passe administrateur n'est demandé.
+
+Mac à puce Apple (M1, M2, M3, M4) — À SAVOIR :
+Sur ces Mac, Photoshop n'affiche le panneau que s'il est ouvert avec Rosetta.
+L'installation s'en occupe : elle installe Rosetta (le Mac peut demander VOTRE
+mot de passe de session, une seule fois) et crée l'icône
+« Photoshop pour Diizzy Edit » sur le Bureau et dans Applications.
+=> Ouvrez TOUJOURS Photoshop avec cette icône.
 
 L'installation fait tout ceci automatiquement (Windows et Mac) :
 - installe un Python privé (n'affecte pas le reste de l'ordinateur) ;
@@ -53,7 +59,13 @@ Redémarrez Photoshop, puis : menu Fenêtre > Extensions (héritées) > Diizzy E
 Le panneau n'apparaît pas ?
 - Windows : quittez Photoshop, relancez INSTALLER.bat, rouvrez Photoshop.
 - Mac : quittez Photoshop (Cmd+Q), lancez « REPARER le panneau (Mac).command »
-  (dans ce dossier), puis rouvrez Photoshop.
+  (dans ce dossier), puis rouvrez Photoshop avec l'icône « Photoshop pour Diizzy Edit ».
+- Mac M1 à M4, menu « Extensions (héritées) » grisé : Photoshop a été ouvert
+  sans Rosetta. Quittez-le et rouvrez-le avec l'icône « Photoshop pour Diizzy Edit ».
+  Puis Photoshop > Réglages > Plug-ins : cochez « Charger les panneaux
+  d'extension », quittez et rouvrez Photoshop avec l'icône.
+  Sans l'icône : Finder > Applications > Adobe Photoshop > clic droit sur
+  l'application > Lire les informations > cochez « Ouvrir avec Rosetta ».
 Guide complet : https://diizzyedit.com/installation
 Le moteur IA démarre tout seul quand le panneau s'ouvre (environ 20 secondes
 la première fois). Un clic sur le voyant « Moteur » le redémarre.

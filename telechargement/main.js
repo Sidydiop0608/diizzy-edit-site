@@ -1368,11 +1368,11 @@ async function diagTick() {
     const fs = require('fs'), path = require('path');
     const dir = path.join(LOCAL, 'engine', 'luts');
     if (!fs.existsSync(dir)) return;
-    const list = fs.readdirSync(dir).filter(n => /\.cube$/i.test(n)).sort((a, b) => a.localeCompare(b, 'fr'));
+    const list = fs.readdirSync(dir).filter(n => /\.(cube|png)$/i.test(n)).sort((a, b) => a.localeCompare(b, 'fr'));
     const def = MODULE_DEFS.find(m => m.id === 'couleur');
     const ctl = def && def.controls.find(c => c.k === 'etalonnage');
     if (!ctl) return;
-    list.forEach(n => ctl.opts.push(['lut:' + n, 'LUT · ' + n.replace(/\.cube$/i, '').replace(/[_]+/g, ' ')]));
+    list.forEach(n => ctl.opts.push(['lut:' + n, 'LUT · ' + n.replace(/\.(cube|png)$/i, '').replace(/[_]+/g, ' ')]));
   } catch (e) { /* pas de LUT livrées */ }
 })();
 buildUI();
