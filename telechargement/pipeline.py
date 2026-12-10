@@ -18,7 +18,7 @@ from .analysis import Analysis
 VERSION = '1.0.0'
 # numéro interne de construction : change à chaque mise à jour du moteur pour que
 # le panneau redémarre un moteur ancien, même si le numéro de version reste 1.0.0
-BUILD = '4'
+BUILD = '5'
 MODULES = {
     'peau': skin.apply, 'visage': face.apply, 'vetements': clothes.apply,
     'cheveux': hair.apply, 'couleur': None, 'details': details.apply, 'fond': None,
@@ -382,6 +382,14 @@ def process_arrays(meta, rgb, alpha_in, ref):
     else:
         out = _full_res_freq_high(out_s, an, meta, lambda x: x, 1.0)
         out = _full_res_grain(out, rgb, an, meta, lambda x: x, 1.0)
+    if meta.get('color_layer'):
+        try:
+            info_c = _color_layer(out, an, meta['color_layer'], up, (h, w))
+        except Exception as e:
+            info_c = None
+            an.warnings.append("Couleur : calque de couleur impossible (%s)." % e)
+    else:
+        info_c = None
     a = np.ones((h, w), np.float32)
     if alpha_s is not None:
         a = np.clip(up(alpha_s), 0, 1)
@@ -400,7 +408,38 @@ def process_arrays(meta, rgb, alpha_in, ref):
                 info['naturel'] = naturalness(rgb, out, an)
         except Exception as e:  # l'indicateur ne doit jamais bloquer la retouche
             info['naturel'] = None
+    if info_c is not None:
+        info['_color'] = info_c
     return info, np.concatenate([out, a[..., None]], -1)
+
+
+def _color_layer(out, an, cl, up, size):
+    """Calque « Couleur » à part (Vêtements / Cheveux) : TOUTE l'image
+    recolorée + un masque = zone détectée (+ sélection Lasso éventuelle).
+    Dans Photoshop, peindre en blanc sur le masque ajoute une partie
+    oubliée, en noir en retire une."""
+    from .util import recolor_lab, hex_to_rgb
+    h, w = size
+    mod = cl.get('module')
+    region = (hair.color_region(an) if mod == 'cheveux' else clothes.color_region(an)).astype(np.float32)
+    region = np.clip(up(region), 0, 1)
+    sel = cl.get('selection')
+    if sel:
+        try:
+            sm = cv2.imdecode(np.fromfile(sel, np.uint8), cv2.IMREAD_GRAYSCALE)
+            if sm is not None:
+                sm = cv2.resize(sm, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
+                region = np.maximum(region, sm)
+        except Exception:
+            pass
+    keep = 0.95 if mod == 'cheveux' else 0.85
+    target = cl.get('couleur_cible')
+    if target:
+        full = recolor_lab(out, region, target_rgb=hex_to_rgb(target), keep_light=keep, full=True)
+    else:
+        full = recolor_lab(out, region, hue_shift=float(cl.get('teinte') or 0),
+                           sat=float(cl.get('saturation') or 0) / 100.0, full=True)
+    return full, region
 
 
 def run(body):
@@ -467,6 +506,21 @@ def run_file(meta):
         raise ValueError("Écriture du résultat impossible")
     buf.tofile(out_path)
     info['output'] = out_path
+    col = info.pop('_color', None)
+    if col is not None and meta.get('color_layer'):
+        cl = meta['color_layer']
+        full, region = col
+        if sixteen:
+            cdata = (np.clip(cv2.cvtColor(full, cv2.COLOR_RGB2BGR), 0, 1) * 65535 + 0.5).astype(np.uint16)
+        else:
+            cdata = (np.clip(cv2.cvtColor(full, cv2.COLOR_RGB2BGR), 0, 1) * 255 + 0.5).astype(np.uint8)
+        okc, bc = cv2.imencode('.png', cdata, [cv2.IMWRITE_PNG_COMPRESSION, 1])
+        okm, bm = cv2.imencode('.png', (np.clip(region, 0, 1) * 255 + 0.5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 1])
+        if okc and okm:
+            bc.tofile(cl['output'])
+            bm.tofile(cl['mask_output'])
+            info['color_output'] = cl['output']
+            info['color_mask'] = cl['mask_output']
     small_path = meta.get('output_small')
     full_small = info.pop('_small_out', None)
     if small_path:

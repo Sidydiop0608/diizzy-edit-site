@@ -6,10 +6,15 @@ from .util import gblur, to_lab, from_lab, feather, in_region, hex_to_rgb, recol
 from .skin import p
 
 
+def color_region(an):
+    """Zone des cheveux (sans la peau) utilisée pour le changement de couleur."""
+    return an.mask('hair') * (1 - 0.9 * an.mask('skin'))
+
+
 def apply(rgb, an, params):
     u = an.unit
     # on écarte la peau du masque pour éviter une frange colorée sur le front
-    hair = an.mask('hair') * (1 - 0.9 * an.mask('skin'))
+    hair = color_region(an)
     if hair.max() < 0.05:
         an.warnings.append("Cheveux : aucune chevelure détectée.")
         return rgb

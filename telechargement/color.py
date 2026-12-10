@@ -1,4 +1,5 @@
 """Module F — Colorimétrie."""
+import os
 import re
 import cv2
 import numpy as np
@@ -55,6 +56,9 @@ def apply(rgb, an, params, extra=None):
     hl, sh = _num(params, 'hautes_lumieres'), _num(params, 'ombres')
     if hl or sh:
         out = highlights_shadows(out, hl, sh, an.unit)
+    noirs = _num(params, 'noirs')
+    if noirs:
+        out = deep_blacks(out, noirs)
     ci = p(params, 'contraste_intelligent')
     if ci > 0:
         out = smart_contrast(out, ci)
@@ -74,6 +78,12 @@ def apply(rgb, an, params, extra=None):
     gi = p(params, 'etalonnage_intensite', 70)
     if grade and grade in GRADES and gi > 0:
         out = color_grade(out, GRADES[grade], gi)
+    elif grade and str(grade).startswith('lut:') and gi > 0:
+        lut = preset_lut(str(grade)[4:])
+        if lut is None:
+            an.warnings.append("Étalonnage : LUT « %s » introuvable." % str(grade)[4:].rsplit('.', 1)[0])
+        else:
+            out = blend(out, apply_lut(out, *lut), np.full(out.shape[:2], gi, np.float32))
     extra = extra or {}
     if extra.get('reference') is not None and p(params, 'correspondance', 80) > 0:
         out = color_match(out, extra['reference'], p(params, 'correspondance', 80))
@@ -84,6 +94,39 @@ def apply(rgb, an, params, extra=None):
         else:
             out = blend(out, apply_lut(out, *lut), np.full(out.shape[:2], p(params, 'lut_intensite', 100), np.float32))
     return np.clip(out, 0, 1)
+
+
+def deep_blacks(rgb, s):
+    """Noirs : agit SEULEMENT sur les tons les plus sombres (le reste de
+    l'image ne bouge pas). s > 0 : noirs plus denses et profonds ;
+    s < 0 : noirs débouchés (aspect mat)."""
+    Y = 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
+    w = 1 - smoothstep(0.03, 0.32, Y)            # 1 dans les noirs, 0 dès les tons moyens
+    if s > 0:
+        Y2 = Y * (1 - 0.65 * s * w)
+    else:
+        Y2 = Y + (-s) * 0.09 * w * (1 - Y)
+    g = (Y2 + 1e-4) / (Y + 1e-4)
+    return np.clip(rgb * g[..., None], 0, 1).astype(np.float32)
+
+
+# LUT d'étalonnage fournies avec le plugin (dossier engine/luts)
+LUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'luts')
+_LUT_CACHE = {}
+
+
+def preset_lut(name):
+    name = os.path.basename(str(name))
+    if name in _LUT_CACHE:
+        return _LUT_CACHE[name]
+    lut = None
+    try:
+        with open(os.path.join(LUT_DIR, name), 'r', encoding='utf-8', errors='ignore') as fh:
+            lut = parse_cube(fh.read())
+    except OSError:
+        lut = None
+    _LUT_CACHE[name] = lut
+    return lut
 
 
 def skin_light(rgb, an, s):

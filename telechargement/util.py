@@ -370,15 +370,19 @@ def hex_to_rgb(h, default=(0.5, 0.5, 0.5)):
         return default
 
 
-def recolor_lab(rgb, mask, target_rgb=None, hue_shift=0.0, sat=0.0, keep_light=0.85):
-    """Change la couleur d'une zone en gardant ombres, plis et texture."""
+def recolor_lab(rgb, mask, target_rgb=None, hue_shift=0.0, sat=0.0, keep_light=0.85, full=False):
+    """Change la couleur d'une zone en gardant ombres, plis et texture.
+    full=True : renvoie TOUTE l'image recolorée (réglage mesuré sur la zone),
+    pour un calque dont le masque est modifiable au pinceau."""
     lab = to_lab(rgb)
     L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
     if target_rgb is not None:
         tl = to_lab(np.array([[target_rgb]], np.float32))[0, 0]
         m = mask > 0.3
         if m.sum() < 10:
-            return rgb
+            if not full:
+                return rgb
+            m = np.ones(mask.shape, bool)
         Lm = float(np.median(L[m]))
         # Luminosité : on garde les variations, on rapproche la moyenne de la cible.
         L2 = L + (tl[0] - Lm) * (1 - keep_light)
@@ -395,4 +399,84 @@ def recolor_lab(rgb, mask, target_rgb=None, hue_shift=0.0, sat=0.0, keep_light=0
         h = np.arctan2(b, a) + np.deg2rad(hue_shift)
         c = c * (1.0 + sat)
         new = np.stack([L, (c * np.cos(h)).astype(np.float32), (c * np.sin(h)).astype(np.float32)], -1)
+    if full:
+        return np.clip(from_lab(new), 0, 1).astype(np.float32)
     return blend(rgb, from_lab(new), mask)
+
+
+BLUR_KINDS = ('progressif', 'objectif', 'uniforme', 'mouvement', 'zoom', 'tiltshift')
+
+
+def _disk(r):
+    r = max(1, int(round(r)))
+    y, x = np.mgrid[-r:r + 1, -r:r + 1]
+    k = np.clip(r + 0.5 - np.hypot(x, y), 0, 1).astype(np.float32)
+    return k / k.sum()
+
+
+def _line(r, angle_deg=0.0):
+    r = max(1, int(round(r)))
+    n = 2 * r + 1
+    k = np.zeros((n, n), np.float32)
+    k[r, :] = 1.0
+    if angle_deg:
+        M = cv2.getRotationMatrix2D((r, r), angle_deg, 1.0)
+        k = cv2.warpAffine(k, M, (n, n), flags=cv2.INTER_LINEAR)
+    return k / max(k.sum(), 1e-6)
+
+
+def kernel_blur(img, mask, kind, radius, center=None):
+    """Flou « normalisé » d'un type donné, limité à un masque (le sujet ne
+    bave pas sur le décor). Calcul sur une copie réduite pour la vitesse.
+      objectif  : flou d'objectif (disque) avec bokeh sur les points lumineux
+      uniforme  : flou gaussien régulier
+      mouvement : flou de mouvement horizontal (filé)
+      zoom      : flou radial (effet zoom) centré sur le sujet
+    Renvoie l'image floutée (H,W,3)."""
+    h, w = img.shape[:2]
+    m = mask.astype(np.float32)
+    radius = float(max(1.0, radius))
+    f = max(1.0, radius / 12.0)           # rayon de travail ~12 px sur la copie réduite
+    sw, sh = max(8, int(round(w / f))), max(8, int(round(h / f)))
+    rs = radius / f
+    si = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA) if f > 1 else img.copy()
+    sm = cv2.resize(m, (sw, sh), interpolation=cv2.INTER_AREA) if f > 1 else m.copy()
+    if kind == 'objectif':
+        # bokeh : les points lumineux s'étalent en disques (calcul en lumière « linéaire »)
+        lin = np.power(np.clip(si, 0, 1), 3.0)
+        k = _disk(rs)
+        num = cv2.filter2D(lin * sm[..., None], -1, k, borderType=cv2.BORDER_REFLECT)
+        den = cv2.filter2D(sm, -1, k, borderType=cv2.BORDER_REFLECT)
+        res = np.power(np.clip(num / np.maximum(den, 1e-4)[..., None], 0, 1), 1 / 3.0)
+    elif kind == 'mouvement':
+        k = _line(rs * 1.6)
+        num = cv2.filter2D(si * sm[..., None], -1, k, borderType=cv2.BORDER_REFLECT)
+        den = cv2.filter2D(sm, -1, k, borderType=cv2.BORDER_REFLECT)
+        res = num / np.maximum(den, 1e-4)[..., None]
+    elif kind == 'zoom':
+        cy, cx = (center if center is not None else (h / 2.0, w / 2.0))
+        cy, cx = cy / f, cx / f
+        steps = 12
+        amt = min(0.25, rs * 0.012 + 0.04)
+        num = np.zeros_like(si)
+        den = np.zeros(sm.shape, np.float32)
+        for i in range(steps):
+            s = 1.0 + amt * i / (steps - 1)
+            M = np.float32([[s, 0, cx * (1 - s)], [0, s, cy * (1 - s)]])
+            wi = cv2.warpAffine(si * sm[..., None], M, (sw, sh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            wm = cv2.warpAffine(sm, M, (sw, sh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            num += wi
+            den += wm
+        res = num / np.maximum(den, 1e-4)[..., None]
+    else:  # uniforme
+        num = gblur(si * sm[..., None], rs * 0.5)
+        den = gblur(sm, rs * 0.5)
+        res = num / np.maximum(den, 1e-4)[..., None]
+    if f > 1:
+        res = cv2.resize(res, (w, h), interpolation=cv2.INTER_CUBIC)
+        den_full = cv2.resize(np.clip(den, 0, None), (w, h), interpolation=cv2.INTER_LINEAR)
+    else:
+        den_full = den
+    # là où le masque est vide (au cœur du sujet), on garde l'image d'origine
+    keep = smoothstep(0.02, 0.15, den_full)[..., None]
+    return np.clip(res * keep + img * (1 - keep), 0, 1).astype(np.float32)

@@ -314,3 +314,16 @@ button.action:hover { background: rgba(243, 170, 11, .12); }
 #diagbox .dg-ess li.n3::before { background: #FF7A45; }
 #diagbox .dg-ess .dg-name { color: var(--amber-2); font-weight: 600; margin-right: 2px; }
 #diagbox .dg-ess .dg-name::after { content: ' :'; color: var(--muted); font-weight: 400; }
+
+/* ---------------- avant / après (œil de chaque curseur, bouton de l'aperçu) ---------------- */
+.ctl label .eye {
+  margin-left: auto; margin-right: 6px; display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 16px; border-radius: 5px; cursor: pointer; color: var(--muted);
+  border: 1px solid transparent; opacity: 0.55;
+}
+.ctl:hover label .eye { opacity: 1; }
+.ctl label .eye:hover { color: var(--white); border-color: var(--line); }
+.ctl label .eye.on { opacity: 1; color: var(--black); background: var(--amber); border-color: var(--amber); }
+.pvcmp { margin: 6px 0 2px; }
+.pvcmp .pvcomp { width: 100%; }
+.pvcmp .pvcomp.on { background: var(--amber); color: var(--black); border-color: var(--amber); font-weight: 700; }

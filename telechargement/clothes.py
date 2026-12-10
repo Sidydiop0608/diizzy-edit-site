@@ -126,15 +126,24 @@ def lisser_bords(rgb, an, raw, u, force):
     return out
 
 
+def color_region(an):
+    """Zone des vêtements (masque doux 0..1) utilisée pour le changement de couleur."""
+    u = an.unit
+    raw = an.mask('clothes')
+    if raw.max() < 0.05:
+        return raw * 0
+    k = max(3, int(0.8 * u)) | 1
+    inner = cv2.erode((raw > 0.5).astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    return feather(inner, 0.8 * u) * np.clip(raw * 1.3, 0, 1)
+
+
 def apply(rgb, an, params):
     u = an.unit
     raw = an.mask('clothes')
     if raw.max() < 0.05:
         an.warnings.append("Vêtements : aucun vêtement détecté.")
         return rgb
-    k = max(3, int(0.8 * u)) | 1
-    inner = cv2.erode((raw > 0.5).astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
-    mask = feather(inner, 0.8 * u) * np.clip(raw * 1.3, 0, 1)
+    mask = color_region(an)
     objets = str(params.get('protection_objets', True)).lower() not in ('false', '0', 'non', '')
     out = rgb
 

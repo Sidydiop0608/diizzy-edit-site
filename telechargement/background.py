@@ -5,7 +5,7 @@ masque calculé ici."""
 import cv2
 import numpy as np
 
-from .util import gblur, mblur, guided_filter, luminance, to_lab, from_lab, blend, hex_to_rgb, recolor_lab, smoothstep
+from .util import kernel_blur, gblur, mblur, guided_filter, luminance, to_lab, from_lab, blend, hex_to_rgb, recolor_lab, smoothstep
 from .skin import p
 
 
@@ -157,9 +157,14 @@ def apply(rgb, an, params):
         amount = p(params, 'flou', 50)
         sig = max(1.0, amount * 0.02 * max(h, w))
         inv = (1 - alpha)[..., None]
+        kind = str(params.get('flou_type') or 'uniforme')
         # flou « normalisé » : le sujet ne bave pas sur le fond
         small = 0.25 if sig > 8 else 1.0
-        if small < 1:
+        if kind in ('objectif', 'mouvement', 'zoom'):
+            ys, xs = np.where(alpha > 0.5)
+            ctr = (float(np.median(ys)), float(np.median(xs))) if len(ys) else None
+            bg = kernel_blur(out, (1 - alpha).astype(np.float32), kind, 2.0 * sig, center=ctr)
+        elif small < 1:
             sm = lambda x: cv2.resize(x, (max(1, int(w * small)), max(1, int(h * small))), interpolation=cv2.INTER_AREA)
             num = gblur(sm(out * inv), sig * small)
             den = gblur(sm(np.repeat(inv, 3, -1)), sig * small)

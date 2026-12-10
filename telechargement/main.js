@@ -4,7 +4,7 @@
 const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
-const ENGINE_BUILD = '4'; // numéro interne : un moteur plus ancien est redémarré
+const ENGINE_BUILD = '5'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -150,7 +150,7 @@ const TIPS = {
     luminosite: 'Éclaircit ou assombrit les vêtements.',
     teinte: 'Change la couleur du vêtement en tournant la teinte (en degrés).',
     saturation: 'Rend la couleur du vêtement plus vive ou plus douce.',
-    couleur_cible: 'Donne au vêtement une couleur exacte (code #RRVVBB ou pastille).'
+    couleur_cible: 'Donne au vêtement une couleur exacte (code #RRVVBB ou pastille). Posée sur un calque à part avec un masque modifiable.'
   },
   cheveux: {
     definition: 'Dessine mieux les boucles et les mèches.',
@@ -160,12 +160,13 @@ const TIPS = {
     reflets: 'Enlève les reflets indésirables (brillances, dominantes).',
     teinte: 'Change la couleur des cheveux en tournant la teinte (en degrés).',
     saturation: 'Rend la couleur des cheveux plus vive ou plus douce.',
-    couleur_cible: 'Donne aux cheveux une couleur exacte (code #RRVVBB ou pastille).'
+    couleur_cible: 'Donne aux cheveux une couleur exacte (code #RRVVBB ou pastille). Posée sur un calque à part avec un masque modifiable.'
   },
   fond: {
     mode: 'Que faire du fond : le rendre transparent, d’une couleur unie, studio, flou, ou le recolorer.',
     couleur: 'Couleur du nouveau fond (code #RRVVBB ou pastille).',
     flou: 'Force du flou du fond (effet portrait).',
+    flou_type: 'Forme du flou : uniforme, objectif (bokeh, points lumineux en disques), mouvement (filé) ou zoom (radial).',
     eclairage: 'Ajoute un éclairage studio doux derrière le sujet.',
     contours: 'Précision du détourage autour des cheveux et des contours fins.',
     nettoyage: 'Enlève taches, plis et saletés du fond et l’uniformise.',
@@ -189,11 +190,12 @@ const TIPS = {
     contraste_intelligent: 'Ajoute du contraste sans boucher les ombres ni brûler les lumières.',
     hautes_lumieres: 'Récupère ou renforce les zones les plus claires.',
     ombres: 'Débouche ou renforce les zones sombres.',
+    noirs: 'Agit SEULEMENT sur les noirs : vers la droite des noirs plus denses et profonds, vers la gauche des noirs débouchés (aspect mat). Le reste de l’image ne bouge pas.',
     tons_peau: 'Harmonise les différentes teintes de peau de la photo.',
     clarte: 'Renforce le relief et le micro-contraste.',
     vibrance: 'Ravive les couleurs ternes sans saturer la peau.',
     saturation: 'Intensité de toutes les couleurs.',
-    etalonnage: 'Style de couleur prêt à l’emploi : cinéma, chaud, froid, film mat, pastel, noir et blanc.',
+    etalonnage: 'Style de couleur prêt à l’emploi : cinéma, chaud, froid, film mat, pastel, noir et blanc, et les ambiances LUT Diizzy Studio.',
     etalonnage_intensite: 'Force du style choisi.',
     hsl_couleur: 'Choisis la couleur à modifier avec les 3 curseurs ci-dessous.',
     hsl_teinte: 'Décale la couleur choisie (ex. un orange vers le rouge).',
@@ -217,7 +219,8 @@ const TIPS = {
     verdure_teinte: 'Végétation : vers la gauche plus sèche, vers la droite plus émeraude.',
     verdure_saturation: 'Rend la végétation plus vive ou plus douce.',
     brume: 'Vers la droite enlève le voile et la brume ; vers la gauche en ajoute.',
-    flou_decor: 'Floute progressivement l’arrière du décor (effet grande ouverture).',
+    flou_decor: 'Floute le décor derrière le sujet (effet grande ouverture). Choisissez la forme du flou juste en dessous.',
+    flou_type: 'Progressif : de plus en plus flou en s’éloignant du sujet. Objectif : bokeh. Uniforme : flou régulier. Mouvement : filé horizontal. Zoom : flou radial. Tilt-shift : effet maquette.',
     lumiere_doree: 'Ajoute une lumière chaude de fin de journée.',
     direction_lumiere: 'D’où vient la lumière dorée : gauche, droite ou haut.',
     vignettage: 'Vers la droite assombrit les bords ; vers la gauche les éclaircit.',
@@ -251,6 +254,7 @@ const TIPS_UI = {
   btnBatch: ['Traiter un dossier', 'Applique les réglages actuels à toutes les photos d’un dossier.'],
   pvToggle: ['Aperçu sur la photo', 'Activé : chaque réglage s’affiche tout de suite sur la photo, dans un calque provisoire. Clique « Appliquer » pour le garder.'],
   pvRefresh: ['Recharger', 'Recharge la photo active si l’aperçu ne suit pas.'],
+  pvCompare: ['Avant / après de l’aperçu', 'Masque le calque d’aperçu provisoire pour voir la photo AVANT ces réglages. Reclique pour revoir l’après. Rien n’est appliqué.'],
   status: ['Moteur', 'État du moteur de retouche. Clique pour le redémarrer.'],
   diagRedo: ['Analyser à nouveau', 'Relance l’analyse de la photo active (utile après une retouche ou un recadrage).'],
   diagAuto: ['Analyse automatique', 'Activé : chaque photo ouverte dans Photoshop est analysée automatiquement.']
@@ -408,6 +412,11 @@ function buildControl(m, c) {
   const id = `ctl-${m.id}-${c.k}`;
 
   if (!c.t) {
+    const eye = document.createElement('span'); eye.setAttribute('role', 'button'); eye.className = 'eye';
+    eye.innerHTML = EYE_SVG; eye.dataset.mod = m.id; eye.dataset.key = c.k;
+    setTip(eye, 'Avant / après de ce réglage', 'Montre la photo SANS ce réglage, le temps de comparer. Reclique pour revenir. Rien n’est appliqué.');
+    eye.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!busy) toggleSolo(m.id, c.k, c.d !== undefined ? c.d : 0, c.l); });
+    label.appendChild(eye);
     const v = document.createElement('span'); v.className = 'v'; label.appendChild(v);
     const r = document.createElement('input');
     r.type = 'range'; r.min = c.min !== undefined ? c.min : 0; r.max = c.max !== undefined ? c.max : 100; r.step = 1;
@@ -474,6 +483,7 @@ function buildControl(m, c) {
 
 function setValue(mod, key, val) {
   values[mod][key] = val;
+  if (pv.solo) { pv.solo = null; updateEyes(); }
   pv.touched = true;   // le photographe a touché un réglage : l'aperçu peut s'afficher
   schedulePreview();
   if (mod === 'couleur' && key.startsWith('hsl_') && key !== 'hsl_couleur') {
@@ -581,6 +591,67 @@ function paramsFor(mod) {
   return p;
 }
 
+// paramètres pour l'APERÇU : un réglage mis « en avant/après » (œil) est neutralisé
+function paramsPreview(mod) {
+  const p = paramsFor(mod);
+  const s = pv.solo;
+  if (s && s.mod === mod) {
+    if (mod === 'couleur' && /^hsl_/.test(s.key)) {
+      const col = values.couleur.hsl_couleur;
+      if (p.hsl && p.hsl[col]) p.hsl[col][s.key.slice(4)] = s.neutral;
+    } else p[s.key] = s.neutral;
+  }
+  return p;
+}
+
+const EYE_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+function updateEyes() {
+  document.querySelectorAll('.eye').forEach(b => b.classList.toggle('on', !!pv.solo && b.dataset.mod === pv.solo.mod && b.dataset.key === pv.solo.key));
+}
+// œil d'un curseur : aperçu SANS ce réglage (avant), puis de nouveau avec (après)
+function toggleSolo(mod, key, neutral, label) {
+  if (!pv.on) { msg('Activez « Aperçu sur la photo » (en haut) pour comparer avant / après.', 'err'); return; }
+  if (pv.solo && pv.solo.mod === mod && pv.solo.key === key) {
+    pv.solo = null;
+    msg('Après : l’aperçu montre de nouveau tous vos réglages.');
+  } else {
+    if (Number(values[mod][key]) === Number(neutral)) { msg('« ' + label + ' » est au neutre : rien à comparer.'); return; }
+    pv.solo = { mod, key, neutral };
+    msg('Avant : « ' + label + ' » est retiré de l’aperçu. Reclique sur l’œil pour revoir l’après.', 'ok');
+  }
+  if (pv.compare) setCompare(false);
+  pv.touched = true;
+  updateEyes();
+  schedulePreview(0);
+}
+
+// bouton « Voir l'avant » : masque / affiche le calque d'aperçu provisoire (instantané)
+async function setCompare(on) {
+  pv.compare = !!on;
+  const b = document.getElementById('pvCompare');
+  if (b) { b.classList.toggle('on', pv.compare); b.textContent = pv.compare ? '👀 Avant (cliquer pour l’après)' : '👀 Voir l’avant'; }
+  try { await jsx(`eclatPreviewVisible(${q(PV_LAYER)}, ${pv.compare ? 'false' : 'true'})`); } catch (e) { /* rien */ }
+}
+async function toggleCompare() {
+  if (!pv.on) { msg('Activez « Aperçu sur la photo » pour comparer avant / après.', 'err'); return; }
+  if (!pv.canvasShown) { msg('Bougez un réglage : l’aperçu provisoire apparaît, puis comparez.'); return; }
+  await setCompare(!pv.compare);
+  msg(pv.compare ? 'Avant : la photo sans les réglages en cours.' : 'Après : la photo avec les réglages en cours (pas encore appliqués).');
+}
+
+// Couleur exacte / teinte (Vêtements, Cheveux) : calque de couleur À PART avec masque
+const COLOR_KEYS = ['couleur_cible', 'teinte', 'saturation'];
+function colorChange(id) {
+  if (id !== 'vetements' && id !== 'cheveux') return null;
+  const v = values[id];
+  const c = String(v.couleur_cible || '').trim();
+  const t = Number(v.teinte) || 0, s = Number(v.saturation) || 0;
+  if (!c && !t && !s) return null;
+  return { module: id, couleur_cible: c, teinte: t, saturation: s };
+}
+function colorLayerName(id) { const d = MODULE_DEFS.find(m => m.id === id); return PREFIX + (d ? d.layer : id) + ' · Couleur'; }
+function withoutColor(p) { const o = Object.assign({}, p); o.couleur_cible = ''; o.teinte = 0; o.saturation = 0; return o; }
+
 async function engineFile(meta) {
   let resp;
   try {
@@ -608,6 +679,8 @@ async function run(fn) {
   // l'aperçu provisoire n'est jamais « cuit » dans la photo : il est retiré
   // (les retouches officielles masquées pendant l'aperçu réapparaissent)
   if (fn !== applyModulesRun) await removeCanvasPreview(true);
+  if (pv.solo) { pv.solo = null; updateEyes(); }
+  if (pv.compare) { pv.compare = false; const cb = document.getElementById('pvCompare'); if (cb) { cb.classList.remove('on'); cb.textContent = '👀 Voir l’avant'; } }
   setBusy(true, 'Retouche en cours…');
   const t0 = Date.now();
   const timer = setInterval(() => {
@@ -642,12 +715,19 @@ async function applyModules(modIds, layerName) {
   try { await jsx(`eclatHideLayers(${q(mine.join('||'))})`); } catch (e) { /* rien */ }
   busyLabel = '1/3 Lecture de la photo…';
   // onglet Lunettes : si une sélection (Lasso) est active, elle désigne les verres
-  const withSel = modIds.indexOf('lunettes') >= 0;
+  const split = modIds.length === 1 ? colorChange(modIds[0]) : null;
+  const withSel = modIds.indexOf('lunettes') >= 0 || !!split;
   const exp = (await jsx(`eclatExport(${withSel})`)).split('|');   // OK|chemin|bits|sélection
   const input = exp[1];
   const output = input.replace(/\.tif$/i, '_res.tif');
   busyLabel = '2/3 Retouche IA en cours…';
-  const meta = { input, output, modules: modIds.map(id => ({ name: id, params: paramsFor(id) })) };
+  const meta = { input, output, modules: modIds.map(id => ({ name: id, params: split ? withoutColor(paramsFor(id)) : paramsFor(id) })) };
+  if (split) {
+    split.output = input.replace(/\.tif$/i, '_couleur.png');
+    split.mask_output = input.replace(/\.tif$/i, '_couleur_masque.png');
+    if (exp[3]) split.selection = exp[3];
+    meta.color_layer = split;
+  }
   if (withSel && exp[3]) {
     meta.modules.forEach(m => { if (m.name === 'lunettes') m.params = Object.assign({}, m.params, { _selection: exp[3] }); });
   }
@@ -658,7 +738,14 @@ async function applyModules(modIds, layerName) {
   // un reflet à moitié enlevé reste visible : l'onglet Lunettes seul pose son calque à 100 %
   const op = (modIds.length === 1 && modIds[0] === 'lunettes') ? 100
     : Number((document.getElementById('intensite') || { value: 100 }).value);
-  await jsx(`eclatPlace(${q(output)}, ${q(PREFIX + layerName)}, ${q(input)}, ${op})`);
+  // le calque principal n'est posé que s'il contient autre chose que la couleur
+  const mainNeeded = !split || moduleIsActive(modIds[0], COLOR_KEYS);
+  if (mainNeeded) await jsx(`eclatPlace(${q(output)}, ${q(PREFIX + layerName)}, ${q(input)}, ${op})`);
+  else { try { require('fs').unlinkSync(output); } catch (e) { /* rien */ } try { require('fs').unlinkSync(input); } catch (e) { /* rien */ } }
+  if (split && info.color_output) {
+    busyLabel = '3/3 Calque de couleur (masque modifiable)…';
+    await jsx(`eclatPlaceMasked(${q(info.color_output)}, ${q(colorLayerName(modIds[0]))}, ${q(info.color_mask)}, 100)`);
+  }
   try { await jsx(`eclatRestoreHidden('', ${q(mine.join('||'))})`); } catch (e) { /* rien */ }
   try {
     const dn = (await jsx('eclatDocName()')).split('|')[1];
@@ -666,6 +753,9 @@ async function applyModules(modIds, layerName) {
     modIds.forEach(id => { snap[id] = JSON.stringify(paramsFor(id)); });
   } catch (e) { /* rien */ }
   const w = (info.warnings || []).join(' ');
+  if (split && info.color_output) {
+    return `${layerName} : couleur posée sur le calque « ${layerName} · Couleur » avec un masque. Peignez en BLANC sur le masque pour ajouter une partie oubliée, en NOIR pour en retirer.` + (w ? ' ' + w : '');
+  }
   return w ? `${layerName} appliqué — ${w}` : `${layerName} appliqué sur un nouveau calque (réglez son opacité).`;
 }
 
@@ -748,7 +838,7 @@ async function batchFolder() {
 
 /* ------------------------------------------------------------ aperçu en direct sur un calque provisoire */
 const pv = { touched: false, on: false, input: null, doc: null, timer: null, running: false, again: false, out: null, showOrig: false,
-  seq: 0, noFull: false, fullTimer: null,
+  seq: 0, noFull: false, fullTimer: null, solo: null, compare: false,
   dragging: false, canvas: true, canvasShown: false, canvasBusy: false, lastCanvas: 0, canvasMs: 900 };
 function livePref() { if (!LIVE_PREVIEW) return false; try { return localStorage.getItem('eclat_live2') !== 'off'; } catch (e) { return true; } }
 const PV_LAYER = PREFIX + 'Aperçu (temporaire)';
@@ -760,7 +850,13 @@ function dlog() {
 }           // par photo : réglages déjà appliqués (calques officiels)
 
 function officialNames(ids) {
-  return ids.map(id => { const d = MODULE_DEFS.find(m => m.id === id); return d ? PREFIX + d.layer : null; }).filter(Boolean);
+  const out = [];
+  ids.forEach(id => {
+    const d = MODULE_DEFS.find(m => m.id === id); if (!d) return;
+    out.push(PREFIX + d.layer);
+    if (id === 'vetements' || id === 'cheveux') out.push(colorLayerName(id));   // calque de couleur à part
+  });
+  return out;
 }
 
 function buildPreviewBox(quick) {
@@ -779,12 +875,14 @@ function buildPreviewBox(quick) {
     '<div class="pvhead"><span class="pvtitle">Aperçu sur la photo</span>' +
       '<button id="pvToggle" class="pvsw" title="Afficher / retirer le calque d\'aperçu provisoire">Désactivé</button>' +
       '<button id="pvRefresh" class="pvic" title="Recharger la photo active">↻</button></div>' +
+    '<div class="pvcmp"><button id="pvCompare" class="pvcomp">👀 Voir l’avant</button></div>' +
     '<div class="hint" id="pvnote">Chaque réglage s\'affiche en direct sur la photo, dans un calque provisoire. Cliquez « Appliquer » pour le rendre définitif.</div>' +
     '<div id="pvhint" class="hint" style="display:none"></div>' +
     '<img id="pvorig" style="display:none"><img id="pvimg" style="display:none">' +
     '<div id="natbadge"></div>';
   quick.parentNode.insertBefore(box, quick);
   document.getElementById('pvToggle').addEventListener('click', togglePreview);
+  document.getElementById('pvCompare').addEventListener('click', () => { if (!busy) toggleCompare(); });
   document.getElementById('pvRefresh').addEventListener('click', () => { if (pv.on) { pv.input = null; schedulePreview(0); } });
 }
 
@@ -816,12 +914,12 @@ function schedulePreview(delay) {
   pv.timer = setTimeout(runPreview, delay);
 }
 
-function moduleIsActive(id) {
+function moduleIsActive(id, skip) {
   // un module est « actif » dès qu'un de ses réglages n'est plus au neutre
   const def = MODULE_DEFS.find(m => m.id === id);
   if (!def || !values[id]) return false;
   return def.controls.some(c => {
-    if (!c.k) return false;
+    if (!c.k || (skip && skip.indexOf(c.k) >= 0)) return false;
     const v = values[id][c.k];
     if (c.t === 'b' || c.t === 'file' || c.t === 'color') return false;   // options seules : pas d'effet
     if (c.t === 's') {
@@ -833,7 +931,8 @@ function moduleIsActive(id) {
     // réglage principal (neutre à 0) : actif s'il est déplacé ;
     // réglage secondaire (neutre ≠ 0) : actif seulement s'il a été changé
     return (c.d === undefined || Number(c.d) === 0) ? n !== 0 : n !== Number(c.d);
-  }) || (id === 'couleur' && typeof files.lut_texte === 'string');
+  }) || (id === 'couleur' && typeof files.lut_texte === 'string' && !skip)
+    || (!skip && (id === 'vetements' || id === 'cheveux') && !!String(values[id].couleur_cible || '').trim());
 }
 
 function previewModules(doc) {
@@ -885,7 +984,7 @@ async function runPreview() {
       dlog('apercu', 'copie 1200 px', (Date.now() - t0) + ' ms');
     }
     const fast = pv.dragging;
-    const mods = ids.map(id => ({ name: id, params: paramsFor(id) }));
+    const mods = ids.map(id => ({ name: id, params: paramsPreview(id) }));
     const ref = (mods.some(x => x.name === 'couleur') && typeof files.reference === 'string') ? files.reference : null;
     // 1) résultat rapide sur une copie réduite : affiché TOUT DE SUITE dans le
     //    panneau et posé sur la photo (agrandi), pour que le photographe voie
@@ -971,6 +1070,7 @@ async function placeOnCanvas(path, fast, crop) {
     await jsx(`eclatShowPreviewLayer(${q(path)}, ${q(PV_LAYER)}, ${op}, ${fast ? 1 : 0}, ${q(pv.doc || '')}, ${c[0]}, ${c[1]})`);
     pv.canvasShown = true;
     pv.canvasMs = Date.now() - t0;
+    if (pv.compare) setCompare(false);   // nouveau calque d'aperçu : il est visible (« après »)
     if (pv.canvasFail) { pv.canvasFail = false; const im = document.getElementById('pvimg'); if (im) im.style.display = 'none'; }
   } catch (e) {
     // aperçu sur la photo impossible : le résultat s'affiche au moins dans le panneau
@@ -1262,6 +1362,19 @@ async function diagTick() {
   } catch (e) { /* rien */ }
 }
 
+// Ambiances LUT livrées avec le plugin (dossier engine/luts) : ajoutées à « Étalonnage »
+(function addPresetLuts() {
+  try {
+    const fs = require('fs'), path = require('path');
+    const dir = path.join(LOCAL, 'engine', 'luts');
+    if (!fs.existsSync(dir)) return;
+    const list = fs.readdirSync(dir).filter(n => /\.cube$/i.test(n)).sort((a, b) => a.localeCompare(b, 'fr'));
+    const def = MODULE_DEFS.find(m => m.id === 'couleur');
+    const ctl = def && def.controls.find(c => c.k === 'etalonnage');
+    if (!ctl) return;
+    list.forEach(n => ctl.opts.push(['lut:' + n, 'LUT · ' + n.replace(/\.cube$/i, '').replace(/[_]+/g, ' ')]));
+  } catch (e) { /* pas de LUT livrées */ }
+})();
 buildUI();
 buildDiagBox(document.querySelector('.quick'));
 document.getElementById('status').addEventListener('click', () => { if (!busy) ensureEngine(true); });

@@ -485,3 +485,53 @@ function eclatDodgeBurnLayers() {
         return "OK|";
     } catch (e) { return _err(e); }
 }
+
+// Avant / apres de l'apercu provisoire : masque ou affiche le calque d'apercu
+// (les calques officiels des reglages en cours restent masques : on voit l'« avant »)
+function eclatPreviewVisible(name, vis) {
+    try {
+        if (!app.documents.length) return "OK";
+        var doc = app.activeDocument, n = 0;
+        for (var i = 0; i < doc.layers.length; i++) {
+            if (doc.layers[i].name == name) { doc.layers[i].visible = !!vis; n++; }
+        }
+        return "OK|" + n;
+    } catch (e) { return _err(e); }
+}
+
+// Pose le calque de couleur (Vetements / Cheveux) avec un MASQUE modifiable :
+// blanc = couleur appliquee, noir = couleur d'origine. Le photographe peut
+// peindre en blanc sur le masque pour ajouter une partie oubliee.
+function eclatPlaceMasked(path, name, maskPath, opacity) {
+    try {
+        var r = eclatPlace(path, name, "", opacity);
+        if (String(r).indexOf("ERR") === 0) return r;
+        var doc = app.activeDocument;
+        var lay = doc.activeLayer;
+        _quiet();
+        var mf = new File(maskPath);
+        if (!mf.exists) return "OK|sans masque";
+        var mdoc = app.open(mf);
+        if (mdoc.mode != DocumentMode.GRAYSCALE) mdoc.changeMode(ChangeMode.GRAYSCALE);
+        try { if (mdoc.bitsPerChannel != doc.bitsPerChannel) mdoc.bitsPerChannel = doc.bitsPerChannel; } catch (eb) {}
+        var ch = mdoc.channels[0].duplicate(doc);
+        mdoc.close(SaveOptions.DONOTSAVECHANGES);
+        app.activeDocument = doc;
+        doc.activeChannels = doc.componentChannels;
+        doc.activeLayer = lay;
+        var how = "RvlS";
+        try { doc.selection.load(ch); } catch (el) { how = "HdAl"; }
+        if (how == "RvlS" && !_hasSelection(doc)) how = "HdAl";
+        var m = new ActionDescriptor();
+        m.putClass(_c("Nw  "), _c("Chnl"));
+        var rr = new ActionReference();
+        rr.putEnumerated(_c("Chnl"), _c("Chnl"), _c("Msk "));
+        m.putReference(_c("At  "), rr);
+        m.putEnumerated(_c("Usng"), _c("UsrM"), _c(how));
+        executeAction(_c("Mk  "), m, DialogModes.NO);
+        try { doc.selection.deselect(); } catch (ed) {}
+        try { ch.remove(); } catch (ec) {}
+        try { mf.remove(); } catch (ef) {}
+        return "OK";
+    } catch (e) { return _err(e); }
+}

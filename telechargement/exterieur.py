@@ -11,7 +11,7 @@ Curseurs 0..100 (ceux qui ont un « min » négatif vont de -100 à 100).
 import cv2
 import numpy as np
 
-from .util import gblur, mblur, to_lab, from_lab, blend, smoothstep, feather, guided_filter, luminance
+from .util import kernel_blur, gblur, mblur, to_lab, from_lab, blend, smoothstep, feather, guided_filter, luminance
 from .skin import p
 
 
@@ -232,11 +232,38 @@ def apply(rgb, an, params):
         dist = cv2.distanceTransform((person < 0.5).astype(np.uint8), cv2.DIST_L2, 5)
         dist = dist / max(1.0, 0.25 * max(h, w))
         hard = (person < 0.2).astype(np.float32)
-        b1 = mblur(out, (1.5 + 4 * bok) * u, hard)
-        b2 = mblur(out, (4 + 14 * bok) * u, hard)
-        t = np.clip(dist, 0, 1)[..., None]
-        blurred = b1 * (1 - t) + b2 * t
+        kind = str(params.get('flou_type') or 'progressif')
         wb = np.clip(bg * smoothstep(0.0, 0.08, np.clip(dist, 0, 1)) + bg * 0.6, 0, 1) * bg
+        if kind in ('objectif', 'uniforme', 'mouvement', 'zoom'):
+            ctr = None
+            ys, xs = np.where(person > 0.5)
+            if len(ys):
+                ctr = (float(np.median(ys)), float(np.median(xs)))
+            blurred = kernel_blur(out, hard, kind, (3 + 16 * bok) * u, center=ctr)
+            if kind != 'zoom':
+                # un peu plus doux près du sujet, plein effet au loin
+                b1 = kernel_blur(out, hard, kind, (1.5 + 5 * bok) * u, center=ctr)
+                t = np.clip(dist * 2.5, 0, 1)[..., None]
+                blurred = b1 * (1 - t) + blurred * t
+        elif kind == 'tiltshift':
+            # effet maquette : bande nette horizontale au niveau du sujet, flou au-dessus et en dessous
+            yy = np.arange(h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+            ys = np.where(person > 0.5)[0]
+            cy = float(np.median(ys)) if len(ys) else h / 2.0
+            band = 0.12 * h
+            dv = np.clip((np.abs(yy - cy) - band) / (0.35 * h), 0, 1)
+            b1 = gblur(out, (2 + 6 * bok) * u)
+            b2 = gblur(out, (5 + 20 * bok) * u)
+            blurred = b1 * (1 - dv[..., None]) + b2 * dv[..., None]
+            wb = np.clip(smoothstep(0.0, 0.7, dv) * (1 - 0.95 * person), 0, 1)
+            sat = to_lab(blurred)
+            sat[..., 1:] *= 1 + 0.25 * bok          # couleurs « maquette » un peu plus vives
+            blurred = from_lab(sat)
+        else:
+            b1 = mblur(out, (1.5 + 4 * bok) * u, hard)
+            b2 = mblur(out, (4 + 14 * bok) * u, hard)
+            t = np.clip(dist, 0, 1)[..., None]
+            blurred = b1 * (1 - t) + b2 * t
         out = blend(out, blurred, wb)
         an.full_res_replace = getattr(an, 'full_res_replace', []) + [(wb, 'flou')]
 
