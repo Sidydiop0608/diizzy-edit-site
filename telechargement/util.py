@@ -407,7 +407,7 @@ def recolor_lab(rgb, mask, target_rgb=None, hue_shift=0.0, sat=0.0, keep_light=0
 BLUR_KINDS = ('progressif', 'objectif', 'uniforme', 'mouvement', 'zoom', 'tiltshift')
 
 
-def _disk(r):
+def _bokeh_disk(r):
     r = max(1, int(round(r)))
     y, x = np.mgrid[-r:r + 1, -r:r + 1]
     k = np.clip(r + 0.5 - np.hypot(x, y), 0, 1).astype(np.float32)
@@ -444,7 +444,7 @@ def kernel_blur(img, mask, kind, radius, center=None):
     if kind == 'objectif':
         # bokeh : les points lumineux s'étalent en disques (calcul en lumière « linéaire »)
         lin = np.power(np.clip(si, 0, 1), 3.0)
-        k = _disk(rs)
+        k = _bokeh_disk(rs)
         num = cv2.filter2D(lin * sm[..., None], -1, k, borderType=cv2.BORDER_REFLECT)
         den = cv2.filter2D(sm, -1, k, borderType=cv2.BORDER_REFLECT)
         res = np.power(np.clip(num / np.maximum(den, 1e-4)[..., None], 0, 1), 1 / 3.0)

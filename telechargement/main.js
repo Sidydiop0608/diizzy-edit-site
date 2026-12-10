@@ -4,7 +4,7 @@
 const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
-const ENGINE_BUILD = '5'; // numéro interne : un moteur plus ancien est redémarré
+const ENGINE_BUILD = '6'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -840,7 +840,8 @@ async function batchFolder() {
 const pv = { touched: false, on: false, input: null, doc: null, timer: null, running: false, again: false, out: null, showOrig: false,
   seq: 0, noFull: false, fullTimer: null, solo: null, compare: false,
   dragging: false, canvas: true, canvasShown: false, canvasBusy: false, lastCanvas: 0, canvasMs: 900 };
-function livePref() { if (!LIVE_PREVIEW) return false; try { return localStorage.getItem('eclat_live2') !== 'off'; } catch (e) { return true; } }
+// l'aperçu en direct est toujours actif (son cadre est masqué : on compare avec les yeux des curseurs)
+function livePref() { return LIVE_PREVIEW; }
 const PV_LAYER = PREFIX + 'Aperçu (temporaire)';
 
 const LIVE_PREVIEW = true;    // rendu en temps réel sur un calque PROVISOIRE ; « Appliquer » le rend officiel
@@ -879,8 +880,11 @@ function buildPreviewBox(quick) {
     '<div class="hint" id="pvnote">Chaque réglage s\'affiche en direct sur la photo, dans un calque provisoire. Cliquez « Appliquer » pour le rendre définitif.</div>' +
     '<div id="pvhint" class="hint" style="display:none"></div>' +
     '<img id="pvorig" style="display:none"><img id="pvimg" style="display:none">' +
-    '<div id="natbadge"></div>';
+    '';
+  box.style.display = 'none';   // cadre « Aperçu sur la photo » retiré de l'interface
   quick.parentNode.insertBefore(box, quick);
+  const nb = document.createElement('div'); nb.id = 'natbadge';
+  quick.insertBefore(nb, quick.firstChild);
   document.getElementById('pvToggle').addEventListener('click', togglePreview);
   document.getElementById('pvCompare').addEventListener('click', () => { if (!busy) toggleCompare(); });
   document.getElementById('pvRefresh').addEventListener('click', () => { if (pv.on) { pv.input = null; schedulePreview(0); } });
@@ -1017,6 +1021,7 @@ async function runPreview() {
     } else {
       hint.style.display = 'block';
       hint.textContent = 'Aperçu indisponible : ' + m;
+      msg('Aperçu indisponible : ' + m, 'err');
     }
   } finally {
     pv.running = false;
