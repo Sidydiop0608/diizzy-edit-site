@@ -168,8 +168,6 @@ var MODULE_DEFS = [
     { k: 'verdure_teinte', l: 'Végétation : teinte (− sèche / + émeraude)', min: -100 },
     { k: 'verdure_saturation', l: 'Végétation : saturation', min: -100 },
     { k: 'brume', l: 'Brume / voile (− ajouter / + enlever)', min: -100 },
-    { k: 'flou_decor', l: 'Profondeur de champ (flou du décor)' },
-    { k: 'flou_type', l: 'Type de flou', t: 's', opts: [['progressif', 'Progressif (naturel)'], ['objectif', 'Objectif (bokeh)'], ['uniforme', 'Uniforme'], ['mouvement', 'Mouvement (filé)'], ['zoom', 'Zoom (radial)'], ['tiltshift', 'Tilt-shift (effet maquette)']] },
     { h: 'Ambiance' },
     { k: 'lumiere_doree', l: 'Lumière dorée (fin de journée)' },
     { k: 'direction_lumiere', l: 'Direction de la lumière dorée', t: 's', opts: [['gauche', 'Depuis la gauche'], ['droite', 'Depuis la droite'], ['haut', 'Depuis le haut']] },

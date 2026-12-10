@@ -535,3 +535,20 @@ function eclatPlaceMasked(path, name, maskPath, opacity) {
         return "OK";
     } catch (e) { return _err(e); }
 }
+
+// Œil d'un onglet : cache / montre les calques officiels donnés (avant / après)
+function eclatToggleLayers(namesJoined) {
+    try {
+        if (!app.documents.length) return "ERR|Ouvrez d'abord une photo.";
+        var names = namesJoined ? String(namesJoined).split("||") : [];
+        var ls = _allLayers(app.activeDocument.layers, []), found = [];
+        for (var i = 0; i < ls.length; i++) {
+            for (var j = 0; j < names.length; j++) if (ls[i].name == names[j]) found.push(ls[i]);
+        }
+        if (!found.length) return "NONE";
+        var anyVisible = false;
+        for (var k = 0; k < found.length; k++) if (found[k].visible) anyVisible = true;
+        for (var m = 0; m < found.length; m++) found[m].visible = !anyVisible;
+        return anyVisible ? "OFF" : "ON";
+    } catch (e) { return _err(e); }
+}

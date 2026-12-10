@@ -414,8 +414,8 @@ function buildControl(m, c) {
   if (!c.t) {
     const eye = document.createElement('span'); eye.setAttribute('role', 'button'); eye.className = 'eye';
     eye.innerHTML = EYE_SVG; eye.dataset.mod = m.id; eye.dataset.key = c.k;
-    setTip(eye, 'Avant / après de ce réglage', 'Montre la photo SANS ce réglage, le temps de comparer. Reclique pour revenir. Rien n’est appliqué.');
-    eye.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!busy) toggleSolo(m.id, c.k, c.d !== undefined ? c.d : 0, c.l); });
+    setTip(eye, 'Avant / après', 'Après « Appliquer » : cache la retouche de cet onglet pour voir l’avant. Reclique pour revoir l’après.');
+    eye.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!busy) toggleModuleEye(m.id, m.label); });
     label.appendChild(eye);
     const v = document.createElement('span'); v.className = 'v'; label.appendChild(v);
     const r = document.createElement('input');
@@ -608,7 +608,17 @@ const EYE_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="tr
 function updateEyes() {
   document.querySelectorAll('.eye').forEach(b => b.classList.toggle('on', !!pv.solo && b.dataset.mod === pv.solo.mod && b.dataset.key === pv.solo.key));
 }
-// œil d'un curseur : aperçu SANS ce réglage (avant), puis de nouveau avec (après)
+// œil d'un curseur : cache / montre le calque appliqué de cet onglet (avant / après)
+async function toggleModuleEye(mod, label) {
+  try {
+    const r = await jsx(`eclatToggleLayers(${q(officialNames([mod]).join('||'))})`);
+    const hidden = r === 'OFF';
+    if (r === 'NONE') { msg('« ' + label + ' » : cliquez d’abord « Appliquer ' + label + ' », puis l’œil montre l’avant / après.'); return; }
+    document.querySelectorAll('.eye[data-mod="' + mod + '"]').forEach(b => b.classList.toggle('on', hidden));
+    msg(hidden ? 'Avant : la retouche « ' + label + ' » est cachée. Reclique sur l’œil pour l’après.' : 'Après : la retouche « ' + label + ' » est visible.', 'ok');
+  } catch (e) { msg('Erreur : ' + e.message, 'err'); }
+}
+// (ancien) œil de l'aperçu en direct : aperçu SANS ce réglage
 function toggleSolo(mod, key, neutral, label) {
   if (!pv.on) { msg('Activez « Aperçu sur la photo » (en haut) pour comparer avant / après.', 'err'); return; }
   if (pv.solo && pv.solo.mod === mod && pv.solo.key === key) {
@@ -844,7 +854,7 @@ const pv = { touched: false, on: false, input: null, doc: null, timer: null, run
 function livePref() { return LIVE_PREVIEW; }
 const PV_LAYER = PREFIX + 'Aperçu (temporaire)';
 
-const LIVE_PREVIEW = true;    // rendu en temps réel sur un calque PROVISOIRE ; « Appliquer » le rend officiel
+const LIVE_PREVIEW = false;   // aperçu en temps réel retiré (il faisait « flotter » l'image) : on règle, puis « Appliquer »
 const applied = {};
 function dlog() {
   try { require('fs').appendFileSync(require('path').join(LOCAL, 'panneau.log'), new Date().toISOString() + ' ' + Array.from(arguments).join(' | ') + '\n'); } catch (e) { /* rien */ }
