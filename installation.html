@@ -90,14 +90,15 @@
         </ol>
         <pre class="cmd mono" id="cmdMac"></pre>
         <button class="btn btn-amber" id="copyMac">Copier la commande</button>
-        <p class="tiny">Attends <b>« INSTALLATION TERMINÉE »</b> (5 à 10 min) puis appuie sur Entrée. Aucun mot de passe n’est demandé.</p>
+        <p class="tiny">Attends <b>« INSTALLATION TERMINÉE »</b> (5 à 10 min). Sur un Mac M1, M2, M3 ou M4, le Mac peut demander <b>ton mot de passe de session</b> une seule fois : c’est pour installer Rosetta, l’outil gratuit d’Apple dont Photoshop a besoin pour afficher le panneau.</p>
       </div>
     </li>
     <li class="step">
       <span class="num">3</span>
       <div class="step-body">
         <h2>Ouvre le panneau dans Photoshop</h2>
-        <p>Ouvre Photoshop, puis <b>Fenêtre → Extensions (héritées) → Diizzy Edit</b>. Colle ton code dans l’écran <b>Licence</b> et clique <b>Activer</b>.</p>
+        <p>Photoshop s’ouvre tout seul à la fin. Ensuite : <b>Fenêtre → Extensions (héritées) → Diizzy Edit</b>. Colle ton code dans l’écran <b>Licence</b> et clique <b>Activer</b>.</p>
+        <p><b>Mac M1, M2, M3, M4 :</b> ouvre <b>toujours</b> Photoshop avec la nouvelle icône <b>« Photoshop pour Diizzy Edit »</b> (sur le Bureau et dans Applications). Elle lance Photoshop avec Rosetta : sans elle, le panneau reste caché.</p>
       </div>
     </li>
   </ol>
@@ -111,6 +112,13 @@
         <br><span class="tiny">Sur macOS 13 et 14, tu peux aussi faire <b>clic droit → Ouvrir</b> sur le fichier.</span></li>
     </ol>
 
+    <h3>Mac M1 à M4 : « Extensions (héritées) » est grisé ?</h3>
+    <ol class="mini">
+      <li>Photoshop a été ouvert sans Rosetta. Quitte-le (<b>Cmd+Q</b>) et rouvre-le avec l’icône <b>« Photoshop pour Diizzy Edit »</b>.</li>
+      <li>Si les cases restent grisées : <b>Photoshop → Réglages → Plug-ins</b>, coche <b>« Charger les panneaux d’extension »</b>, puis quitte et rouvre Photoshop avec l’icône.</li>
+      <li>Pas d’icône ? Relance la commande de l’étape 2 : elle répare tout et crée l’icône. Ou bien : Finder → Applications → Adobe Photoshop → clic droit sur l’application → <b>Lire les informations</b> → coche <b>« Ouvrir avec Rosetta »</b>.</li>
+    </ol>
+
     <h3>Le panneau n’apparaît pas dans Fenêtre → Extensions (héritées) ?</h3>
     <ol class="mini">
       <li>Quitte complètement Photoshop (<b>Cmd+Q</b>).</li>
@@ -118,7 +126,7 @@
     </ol>
     <pre class="cmd mono" id="cmdFix">for v in 9 10 11 12 13 14 15 16; do defaults write com.adobe.CSXS.$v PlayerDebugMode 1; done; killall cfprefsd; xattr -dr com.apple.quarantine "$HOME/Library/Application Support/Adobe/CEP/extensions/com.eclat.retouche"; echo "Réparé : rouvre Photoshop."</pre>
     <button class="btn btn-ghost" id="copyFix">Copier la commande de réparation</button>
-    <p class="tiny">Tu peux aussi lancer <b>REPARER le panneau (Mac).command</b>, présent dans le dossier du plugin. Rouvre ensuite Photoshop.</p>
+    <p class="tiny">Tu peux aussi lancer <b>REPARER le panneau (Mac).command</b>, présent dans le dossier du plugin : il installe aussi Rosetta et l’icône. Rouvre ensuite Photoshop avec l’icône « Photoshop pour Diizzy Edit ».</p>
     <p class="tiny">Toujours rien ? Envoie-nous une capture et le fichier <b>installation.log</b> (dans le dossier du plugin) sur WhatsApp.</p>
   </div>
 
