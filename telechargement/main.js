@@ -4,7 +4,7 @@
 const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
-const ENGINE_BUILD = '7'; // numéro interne : un moteur plus ancien est redémarré
+const ENGINE_BUILD = '8'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -1001,6 +1001,14 @@ async function runPreview() {
     const fast = pv.dragging;
     const mods = ids.map(id => ({ name: id, params: paramsPreview(id) }));
     const ref = (mods.some(x => x.name === 'couleur') && typeof files.reference === 'string') ? files.reference : null;
+    if (!fast && pv.canvas) {
+      // la photo ne reçoit QUE la version nette (pleine résolution) : jamais
+      // d'image réduite puis agrandie (elle paraissait floue)
+      const seqN = ++pv.seq;
+      hint.style.display = 'none';
+      clearTimeout(pv.fullTimer); pv.fullTimer = setTimeout(() => refineFull(seqN, mods, ref), 30);
+      return;
+    }
     // 1) résultat rapide sur une copie réduite : affiché TOUT DE SUITE dans le
     //    panneau et posé sur la photo (agrandi), pour que le photographe voie
     //    immédiatement l'effet, même sur un ordinateur lent
@@ -1070,10 +1078,12 @@ async function refineFull(seq, mods, ref) {
     await placeOnCanvas(out, false, info.crop || null);
     const ms = Date.now() - t0;
     dlog('apercu', 'version nette', ms + ' ms');
-    if (ms > 20000) { pv.noFull = true; dlog('apercu', 'ordinateur lent : version nette coupee'); }
+    if (ms > 20000) dlog('apercu', 'ordinateur lent : version nette en ' + ms + ' ms');
   } catch (e) {
     dlog('apercu net', String(e.message || e));
-    if (String(e.message || e).indexOf('déjà en cours') < 0) pv.noFull = true;   // l'aperçu rapide reste
+    const m_ = String(e.message || e);
+    if (m_.indexOf('déjà en cours') >= 0) { setTimeout(() => refineFull(pv.seq, mods, ref), 500); }
+    else msg('Aperçu indisponible : ' + m_ + ' — cliquez « Appliquer » pour voir le résultat.', 'err');
   } finally {
     pv.running = false;
     if (pv.again) { pv.again = false; schedulePreview(400); }

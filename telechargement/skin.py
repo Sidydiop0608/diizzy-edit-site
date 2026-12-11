@@ -102,6 +102,7 @@ def remove_spots(rgb, mask, u, params, zones=None, protect=None):
             sz |= spot_mask(Lz, 1.5 * u, cicat, int(3 * u * u), int(160 * u * u),
                             allowed, dark=True, bright=True)
         spots[y0:y1, x0:x1] |= sz
+    spots = _clean_spots(spots, mask, u, L)
     out = inpaint_spots(rgb, spots, u)
     # acné en relief serré (front, joues granuleuses) : les petits reliefs
     # sont « rabotés » au niveau de la peau voisine, les pores restent
@@ -114,6 +115,63 @@ def remove_spots(rgb, mask, u, params, zones=None, protect=None):
     if marks > 0:
         out = fade_marks(out, allowed_all, u, marks)
     return out
+
+
+def _clean_spots(spots, mask, u, L=None):
+    """Écarte les fausses détections qui laissaient une trace floue :
+      - tout ce qui touche le bord de la peau (contour des doigts, de
+        l'oreille, de la mâchoire, silhouette) ;
+      - les formes allongées (plis des doigts, sillons, rides marquées) :
+        un bouton est rond, un pli est une ligne."""
+    if not spots.any():
+        return spots
+    k = max(3, int(2.5 * u)) | 1
+    core = cv2.erode((mask > 0.6).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(spots.astype(np.uint8), connectivity=8)
+    if n <= 1:
+        return spots
+    keep = np.zeros(n, bool)
+    # pli / ride / bord d'un relief (doigts, oreille, cou) : autour de la
+    # tache, le relief forme une LIGNE nette (tenseur de structure cohérent et
+    # fort). Un bouton sur une peau lisse n'a pas cette ligne autour de lui.
+    line_score = None
+    if L is not None:
+        Ls = gblur(L, 1.0 * u)
+        gy, gx = np.gradient(Ls)
+        s = 3.0 * u
+        jxx, jyy, jxy = gblur(gx * gx, s), gblur(gy * gy, s), gblur(gx * gy, s)
+        tr = jxx + jyy
+        dif = np.sqrt((jxx - jyy) ** 2 + 4 * jxy ** 2)
+        coh = dif / (tr + 1e-6)
+        en = np.sqrt(np.maximum(tr, 0))
+        ref = float(np.median(en[mask > 0.6])) if (mask > 0.6).sum() > 500 else float(np.median(en))
+        # le bouton lui-même est exclu de la mesure (anneau autour de lui)
+        ring = cv2.dilate(spots.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(4 * u)) | 1,) * 2))
+        ring = (ring > 0) & (spots == 0)
+        score_px = (coh * np.clip(en / (3.0 * ref + 1e-6), 0, 2)).astype(np.float32)
+        lab_r = cv2.dilate(lab.astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(4 * u)) | 1,) * 2)).astype(np.int32)
+        sel = ring & (lab_r > 0)
+        num = np.bincount(lab_r[sel], weights=score_px[sel], minlength=n)
+        den = np.bincount(lab_r[sel], minlength=n)
+        line_score = num / np.maximum(den, 1)
+    # part de chaque tache à l'intérieur de la peau (hors bord)
+    inside = np.bincount(lab.ravel(), weights=core.ravel().astype(np.float64), minlength=n)
+    area = st[:, cv2.CC_STAT_AREA].astype(np.float64)
+    for i in range(1, n):
+        if inside[i] < 0.9 * area[i]:
+            continue
+        if line_score is not None and line_score[i] > 0.45:
+            continue                   # sur un pli ou un bord : on n'y touche pas
+        w_, h_ = st[i, cv2.CC_STAT_WIDTH], st[i, cv2.CC_STAT_HEIGHT]
+        if area[i] >= 12:
+            ys, xs = np.nonzero(lab[st[i, 1]:st[i, 1] + h_, st[i, 0]:st[i, 0] + w_] == i)
+            pts = np.stack([xs, ys], 1).astype(np.float32)
+            (_, _), (rw, rh), _ = cv2.minAreaRect(pts)
+            lo, hi = sorted((max(rw, 1.0), max(rh, 1.0)))
+            if hi / lo > 2.6:          # trop allongé : un pli, pas un bouton
+                continue
+        keep[i] = True
+    return (keep[lab] & (spots > 0)).astype(np.uint8)
 
 
 def _jewels(L, am, u):

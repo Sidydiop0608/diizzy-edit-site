@@ -18,7 +18,7 @@ from .analysis import Analysis
 VERSION = '1.0.0'
 # numéro interne de construction : change à chaque mise à jour du moteur pour que
 # le panneau redémarre un moteur ancien, même si le numéro de version reste 1.0.0
-BUILD = '7'
+BUILD = '8'
 MODULES = {
     'peau': skin.apply, 'visage': face.apply, 'vetements': clothes.apply,
     'cheveux': hair.apply, 'couleur': None, 'details': details.apply, 'fond': None,
@@ -153,7 +153,8 @@ def _full_res_spots(out, an, meta, up, scale):
         body = an.mask('body_skin') * (1 - an.mask('face_area'))
         mask_s = mask_s * (1 - (1 - cf) * np.clip(body * 1.2, 0, 1))
     if meta.get('live'):
-        # aperçu en direct : anti-taches pleine résolution limité au visage (rapide)
+        # aperçu en direct : boutons corrigés sur le visage (rapide) ; le
+        # corps l'est aussi au moment d'« Appliquer »
         mask_s = mask_s * an.mask('face_area')
     if mask_s.max() < 0.05:
         return out
@@ -319,7 +320,10 @@ def process_arrays(meta, rgb, alpha_in, ref):
         return ({'width': w, 'height': h, 'components': 1, 'warnings': an.warnings,
                  'secondes': round(time.time() - t0, 2)}, m[..., None])
 
-    an, out_s, alpha_s = _apply_modules(meta, small, ref, defer_spots=(scale < 1 and not live))
+    # boutons / imperfections TOUJOURS corrigés en pleine résolution (aperçu
+    # en direct compris) : corrigés sur la copie réduite puis agrandis, ils
+    # laissaient une zone floue sur la peau
+    an, out_s, alpha_s = _apply_modules(meta, small, ref, defer_spots=(scale < 1))
 
     # Aperçu en direct NET : seule la zone réellement modifiée (peau du visage,
     # du cou, des bras…) est calculée en pleine résolution ; le reste de la

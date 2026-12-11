@@ -319,20 +319,32 @@ def inpaint_spots(rgb, spots, unit):
     y0, y1, x0, x1 = bb
     crop = rgb[y0:y1, x0:x1]
     sm = spots[y0:y1, x0:x1]
-    filled = fill_holes(gblur(crop, 0.5 * unit), sm, unit)
-    # grain emprunté à la peau voisine (décalage de ~2,5 unités, hors tache)
-    hf = crop - gblur(crop, 0.7 * unit)
-    sh = max(2, int(round(2.5 * unit)))
-    grain = hf.copy()
-    for dy, dx in ((sh, 0), (-sh, 0), (0, sh), (0, -sh)):
-        cand = np.roll(hf, (dy, dx), axis=(0, 1))
-        bad = np.roll(sm, (dy, dx), axis=(0, 1)) > 0
-        use = (sm > 0) & ~bad
-        grain[use] = cand[use]
-        sm_left = (sm > 0) & bad
-        if not sm_left.any():
+    # base (teinte) rebouchée sans la texture, puis TOUTE la texture de la
+    # peau voisine reposée (grain ET pores, jusqu'à ~2 unités) : la zone
+    # corrigée garde le même piqué que la peau autour, aucun effet flou
+    base_sig = 1.6 * unit
+    low = gblur(crop, base_sig)
+    filled = fill_holes(low, sm, unit)
+    hf = crop - low
+    tex = np.zeros_like(hf)
+    todo = sm > 0
+    # la texture est prise juste à côté de la tache (plusieurs directions,
+    # puis plus loin pour les grandes taches), jamais sur une autre tache
+    for k in (2.5, 4.0, 6.0, 9.0):
+        sh = max(2, int(round(k * unit)))
+        for dy, dx in ((sh, 0), (-sh, 0), (0, sh), (0, -sh), (sh, sh), (-sh, -sh), (sh, -sh), (-sh, sh)):
+            if not todo.any():
+                break
+            cand = np.roll(hf, (dy, dx), axis=(0, 1))
+            bad = np.roll(sm, (dy, dx), axis=(0, 1)) > 0
+            use = todo & ~bad
+            tex[use] = cand[use]
+            todo &= ~use
+        if not todo.any():
             break
-    healed = filled + grain * 0.9
+    if todo.any():
+        tex[todo] = gblur(hf, 0.5 * unit)[todo] * 0      # rien trouvé : pas de texture inventée
+    healed = filled + tex
     m = feather(sm.astype(np.float32), 0.5 * unit)
     out = rgb.copy()
     out[y0:y1, x0:x1] = np.clip(crop + (healed - crop) * m[..., None], 0, 1)
