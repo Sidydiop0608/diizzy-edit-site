@@ -4,7 +4,7 @@
 const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
-const ENGINE_BUILD = '6'; // numéro interne : un moteur plus ancien est redémarré
+const ENGINE_BUILD = '7'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -120,6 +120,7 @@ const TIPS = {
     micro: 'Unifie les petites ombres et taches de la peau, pore par pore, comme un D&B fait à la main.',
     lumieres: 'Éclaircit les zones qui captent la lumière : nez, front, pommettes, sous les yeux.',
     ombres: 'Assombrit les creux : tempes, joues, mâchoire, pour donner du relief.',
+    eclat: 'Peau lumineuse « glossy » : un reflet doux sur le front, l’arête du nez, les pommettes et le menton, là où la lumière tombe déjà.',
     suivre_lumiere: 'Respecte la direction de la lumière de la photo pour un modelé crédible.',
     corps: 'Fait aussi le micro D&B sur la peau du corps.',
     corps_volume: 'Donne du volume aux épaules, à la poitrine, au ventre et aux bras.'
@@ -414,8 +415,8 @@ function buildControl(m, c) {
   if (!c.t) {
     const eye = document.createElement('span'); eye.setAttribute('role', 'button'); eye.className = 'eye';
     eye.innerHTML = EYE_SVG; eye.dataset.mod = m.id; eye.dataset.key = c.k;
-    setTip(eye, 'Avant / après', 'Après « Appliquer » : cache la retouche de cet onglet pour voir l’avant. Reclique pour revoir l’après.');
-    eye.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!busy) toggleModuleEye(m.id, m.label); });
+    setTip(eye, 'Avant / après de ce réglage', 'Montre la photo SANS ce réglage seulement (les autres restent), le temps de comparer. Reclique pour revoir l’après. Rien n’est appliqué.');
+    eye.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (busy) return; if (pv.on) toggleSolo(m.id, c.k, c.d !== undefined ? c.d : 0, c.l); else toggleModuleEye(m.id, m.label); });
     label.appendChild(eye);
     const v = document.createElement('span'); v.className = 'v'; label.appendChild(v);
     const r = document.createElement('input');
@@ -854,7 +855,7 @@ const pv = { touched: false, on: false, input: null, doc: null, timer: null, run
 function livePref() { return LIVE_PREVIEW; }
 const PV_LAYER = PREFIX + 'Aperçu (temporaire)';
 
-const LIVE_PREVIEW = false;   // aperçu en temps réel retiré (il faisait « flotter » l'image) : on règle, puis « Appliquer »
+const LIVE_PREVIEW = true;    // rendu en temps réel : posé directement en version NETTE (plus d'image floue qui « flotte »)
 const applied = {};
 function dlog() {
   try { require('fs').appendFileSync(require('path').join(LOCAL, 'panneau.log'), new Date().toISOString() + ' ' + Array.from(arguments).join(' | ') + '\n'); } catch (e) { /* rien */ }
@@ -1016,10 +1017,14 @@ async function runPreview() {
     if (!fast) showNaturel(info.naturel);
     dlog('apercu', 'calcul rapide', (Date.now() - t1) + ' ms');
     if (!fast && pv.canvas) {
-      await placeOnCanvas(out, true, null);
-      // 2) version nette en pleine résolution, en arrière-plan, quand le
-      //    photographe a fini de régler (désactivée si l'ordinateur est trop lent)
-      if (!pv.noFull) { clearTimeout(pv.fullTimer); pv.fullTimer = setTimeout(() => refineFull(seq, mods, ref), 1200); }
+      if (pv.noFull) {
+        // ordinateur trop lent pour la pleine résolution : version 1200 px
+        await placeOnCanvas(out, true, null);
+      } else {
+        // la photo ne reçoit QUE la version nette (pleine résolution) : plus
+        // d'image agrandie floue qui « flotte » avant la version définitive
+        clearTimeout(pv.fullTimer); pv.fullTimer = setTimeout(() => refineFull(seq, mods, ref), 60);
+      }
     }
   } catch (e) {
     const m = String(e.message || e);

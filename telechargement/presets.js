@@ -38,6 +38,7 @@ var MODULE_DEFS = [
     { k: 'micro', l: 'Micro D&B — unifier les petites ombres et taches' },
     { k: 'lumieres', l: 'Lumières (nez, front, pommettes, sous les yeux)' },
     { k: 'ombres', l: 'Ombres (tempes, creux des joues, mâchoire)' },
+    { k: 'eclat', l: 'Éclat glossy (peau lumineuse sur les points hauts)' },
     { k: 'suivre_lumiere', l: 'Suivre la lumière de la photo', d: 70 },
     { k: 'corps', l: 'Micro D&B aussi sur la peau du corps' },
     { k: 'corps_volume', l: 'Modelé du corps (épaules, poitrine, ventre, bras)' },

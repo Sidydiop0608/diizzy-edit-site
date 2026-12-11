@@ -358,18 +358,18 @@ def _fs_fix(crop, mc, u, force, bf):
     wm = 1.0 / (1.0 + (np.abs(gblur(mrel, 0.7 * u)) / t_m) ** 4)
     # au-delà de 60 % : peau « porcelaine » (style glamour), les petits
     # reliefs sont presque entièrement adoucis — le grain reste (bande fine)
-    porc = float(np.clip((force - 0.6) / 0.4, 0, 1))
-    wm = np.maximum(wm, 0.6 + 0.35 * porc)
-    mid2 = mid * (1 - 0.95 * np.sqrt(force) * keep_mid * wm)[..., None]
+    porc = float(np.clip((force - 0.45) / 0.55, 0, 1))
+    wm = np.maximum(wm, 0.65 + 0.33 * porc)
+    mid2 = mid * (1 - 0.97 * np.sqrt(force) * keep_mid * wm)[..., None]
 
     # ---- basse fréquence : « dodge & burn » --------------------------------
     d = (L10 - L4) / (L10 + eps)                        # écart relatif au teint voisin
-    t_l = _robust_scale(d, w & (keep_low > 0.5), 0.02, 0.30, 1.8 + 1.2 * porc)
+    t_l = _robust_scale(d, w & (keep_low > 0.5), 0.02, 0.32, 1.9 + 1.0 * force + 1.0 * porc)
     wl = 1.0 / (1.0 + (np.abs(d) / t_l) ** 4)          # 1 = marbrure, 0 = volume (gardé)
     # asymétrique : on remonte les marbrures sombres plus que l'on n'éteint
     # les zones claires (la lumière qui tombe sur les pommettes, le front)
     asym = gblur(np.where(d > 0, 1.0, 0.45).astype(np.float32), 1.0 * u)
-    a = 0.95 * force * bf
+    a = min(1.0, 1.15 * force) * bf
     kl = gblur((wl * keep_low * asym).astype(np.float32), 1.0 * u) * a
     Lnew = L4 + (L10 - L4) * kl
     # couleur : rougeurs, zones grises ou jaunâtres ramenées vers le teint voisin,
@@ -392,7 +392,7 @@ def _fs_fix(crop, mc, u, force, bf):
         d2 = (g25 - g10b) / (g25 + eps)
         t2 = _robust_scale(d2, w & (keep_low > 0.5), 0.02, 0.2, 1.6)
         w2 = 1.0 / (1.0 + (np.abs(d2) / t2) ** 4) * keep_low
-        w2 = gblur(w2.astype(np.float32), 2.0 * u) * 0.7 * porc * bf
+        w2 = gblur(w2.astype(np.float32), 2.0 * u) * 0.85 * porc * bf
         res = np.clip(res * (1 + (g25 - g10b) / (g10b + eps) * w2)[..., None], 0, 1)
     # ---- micro dodge & burn : les petites ombres/lumières sous les pores et
     # les marbrures fines remises au niveau de la peau voisine (comme un

@@ -49,10 +49,20 @@ def micro_db(l, m, u, amount, keep=None):
     wt = 1.0 / (1.0 + (np.abs(gblur(band, 0.6 * u)) / t) ** 4)
     # on remonte les petites ombres plus qu'on n'éteint les petites lumières
     asym = np.where(band < 0, 1.0, 0.55).astype(np.float32)
-    k = np.clip(amount, 0, 1) * 0.92 * wt * asym * m
+    k = np.clip(amount, 0, 1) * 0.97 * wt * asym * m
     if keep is not None:
         k = k * keep
-    return l - band * k
+    l = l - band * k
+    # 2e passe : marbrures un peu plus grandes (6–14 u), plus douce
+    g14 = mblur(l, 14.0 * u, mh)
+    g6b = mblur(l, 6.0 * u, mh)
+    band2 = g6b - g14
+    t2 = _robust(band2, w, 0.01, 0.10, 1.8)
+    wt2 = 1.0 / (1.0 + (np.abs(band2) / t2) ** 4)
+    k2 = np.clip(amount, 0, 1) * 0.6 * wt2 * m
+    if keep is not None:
+        k2 = k2 * keep
+    return l - band2 * k2
 
 
 # --- points du visage (maillage 478 points) --------------------------------
@@ -123,9 +133,10 @@ def apply(rgb, an, params):
     dodge = p(params, 'lumieres')
     burn = p(params, 'ombres')
     follow = p(params, 'suivre_lumiere', 70)
+    eclat = p(params, 'eclat')
     corps = p(params, 'corps', 0)
     vol = p(params, 'corps_volume')
-    if micro <= 0 and dodge <= 0 and burn <= 0 and vol <= 0:
+    if micro <= 0 and dodge <= 0 and burn <= 0 and vol <= 0 and eclat <= 0:
         return rgb
     u = an.unit
     face = an.mask('face_skin')
@@ -153,7 +164,7 @@ def apply(rgb, an, params):
         out = in_region(out, zone * (zone > 0.05), fix_micro, pad=12 * u)
 
     # --- macro D&B (modelé du visage) ----------------------------------------
-    if (dodge > 0 or burn > 0) and an.faces:
+    if (dodge > 0 or burn > 0 or eclat > 0) and an.faces:
         fs = an.mask('face_skin')
         for f in an.faces:
             pts = f[:, :2]
@@ -180,9 +191,19 @@ def apply(rgb, an, params):
             rel = np.clip((lo - ref) / 0.25, -1, 1)
             wd = (1 - follow) + follow * smoothstep(-0.8, 0.6, rel)
             wb = (1 - follow) + follow * smoothstep(0.8, -0.6, rel)
-            dl = 0.24 * dodge * D * wd - 0.28 * burn * B * wb
+            dl = 0.36 * dodge * D * wd - 0.40 * burn * B * wb
+            # éclat « glossy » : reflet lumineux sur les points hauts déjà
+            # éclairés (front, arête du nez, pommettes, menton), comme une peau
+            # hydratée sous un beauty dish ; légèrement moins saturé = brillance
+            sheen = np.zeros_like(l)
+            if eclat > 0:
+                hi = smoothstep(-0.3, 0.7, rel)
+                sheen = gblur((D * hi).astype(np.float32), 0.05 * iod) * eclat
+                dl = dl + 0.30 * sheen
             l2 = l + dl * m
             lab[..., 0] = np.clip(np.exp(l2) - 1.0, 0, 100)
+            if eclat > 0:
+                lab[..., 1:] *= (1 - 0.22 * sheen * m)[..., None]
             res = from_lab(lab)
             o2 = out.copy()
             o2[Y0:Y1, X0:X1] = np.clip(res, 0, 1)
