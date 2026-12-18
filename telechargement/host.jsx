@@ -1,12 +1,61 @@
 // Diizzy Edit - partie ExtendScript (Windows et Mac, Photoshop 2022 et plus) (s'execute dans Photoshop).
 // Fichier volontairement sans accents (compatibilite ExtendScript).
 
-function _err(e) { return "ERR|" + (e && e.message ? e.message : e); }
+function _err(e) {
+    var m = String(e && e.message ? e.message : e);
+    if (/8800|g[e\u00e9]n[e\u00e9]rale|general Photoshop/i.test(m)) m = "Photoshop a refuse l'operation (" + m.replace(/[\r\n]+/g, " ") + "). Cliquez une fois sur la photo puis relancez.";
+    return "ERR|" + m;
+}
 function _c(s) { return charIDToTypeID(s); }
 function _s(s) { return stringIDToTypeID(s); }
 
 function _hasSelection(doc) {
     try { var b = doc.selection.bounds; return !!b; } catch (e) { return false; }
+}
+
+// Copie le calque actif de src vers doc, tout en haut. Trois methodes, dans l'ordre :
+// ActionManager (fiable sur Mac / Rosetta), DOM, puis copier-coller. Renvoie le nouveau calque.
+function _transfer(src, doc, lay) {
+    var errs = [];
+    var before = _allLayers(doc.layers, []).length;
+    // a) ActionManager : Dupliquer le calque vers le document (par son identifiant)
+    try {
+        app.activeDocument = src; src.activeLayer = lay;
+        var d = new ActionDescriptor(), r = new ActionReference();
+        r.putEnumerated(_c("Lyr "), _c("Ordn"), _c("Trgt"));
+        d.putReference(_c("null"), r);
+        var r2 = new ActionReference();
+        try { r2.putIdentifier(_c("Dcmn"), doc.id); } catch (ei) { r2.putName(_c("Dcmn"), doc.name); }
+        d.putReference(_c("T   "), r2);
+        executeAction(_c("Dplc"), d, DialogModes.NO);
+        app.activeDocument = doc;
+        if (_allLayers(doc.layers, []).length > before) return _toTop(doc, doc.activeLayer);
+    } catch (e1) { errs.push("AM: " + (e1.message || e1)); }
+    // b) DOM
+    try {
+        app.activeDocument = src;
+        lay.duplicate(doc, ElementPlacement.PLACEATBEGINNING);
+        app.activeDocument = doc;
+        if (_allLayers(doc.layers, []).length > before) return doc.layers[0];
+    } catch (e2) { errs.push("DOM: " + (e2.message || e2)); }
+    // c) copier-coller (meme taille : le collage tombe exactement en place)
+    try {
+        app.activeDocument = src;
+        src.selection.selectAll(); src.selection.copy(); src.selection.deselect();
+        app.activeDocument = doc;
+        try { doc.activeLayer = doc.layers[0]; } catch (ea) {}
+        doc.paste();
+        var nl = doc.activeLayer;
+        var b = nl.bounds;
+        if (b[0].as("px") != 0 || b[1].as("px") != 0) nl.translate(-b[0].as("px"), -b[1].as("px"));
+        return _toTop(doc, nl);
+    } catch (e3) { errs.push("copier-coller: " + (e3.message || e3)); }
+    throw new Error("Pose du calque impossible (" + errs.join(" / ") + ")");
+}
+function _toTop(doc, l) {
+    try { if (doc.layers[0] != l) l.move(doc.layers[0], ElementPlacement.PLACEBEFORE); } catch (e) {}
+    try { doc.activeLayer = l; } catch (e2) {}
+    return l;
 }
 
 var _eclatOldDialogs = null;
@@ -41,7 +90,9 @@ function eclatExport(withSel) {
         if (withSel && _hasSelection(doc)) {
             try { selCh = doc.channels.add(); selCh.name = "eclat_sel"; doc.selection.store(selCh); } catch (es) { selCh = null; }
         }
-        var dup = doc.duplicate("eclat_tmp", true);
+        var dup;
+        try { dup = doc.duplicate("eclat_tmp", true); }
+        catch (ed) { dup = doc.duplicate("eclat_tmp", false); }
         _dropPreview(dup);
         try { if (selCh) { selCh.remove(); doc.activeChannels = doc.componentChannels; } } catch (er) {}
         try { dup.flatten(); } catch (e1) {}
@@ -51,7 +102,12 @@ function eclatExport(withSel) {
         o.layers = false;
         o.alphaChannels = false;
         o.embedColorProfile = true;
-        dup.saveAs(new File(path), o, true, Extension.LOWERCASE);
+        try { dup.saveAs(new File(path), o, true, Extension.LOWERCASE); }
+        catch (es1) {
+            // secours : PNG (lu de la même façon par le moteur)
+            path = Folder.temp.fsName + "/eclat_" + stamp + ".png";
+            dup.saveAs(new File(path), new PNGSaveOptions(), true, Extension.LOWERCASE);
+        }
         if (selCh) {
             try {
                 var ch = dup.channels.getByName("eclat_sel");
@@ -84,10 +140,9 @@ function eclatPlace(path, name, tmpIn, opacity) {
         try { src.colorProfileName = doc.colorProfileName; } catch (e1) {}
         var lay = src.activeLayer;
         if (lay.isBackgroundLayer) { lay.isBackgroundLayer = false; }
-        var nl = lay.duplicate(doc, ElementPlacement.PLACEATBEGINNING);
-        src.close(SaveOptions.DONOTSAVECHANGES);
-        app.activeDocument = doc;
-        nl = doc.layers[0];
+        var nl;
+        try { nl = _transfer(src, doc, lay); }
+        finally { try { src.close(SaveOptions.DONOTSAVECHANGES); } catch (ec) {} try { app.activeDocument = doc; } catch (ea) {} }
         nl.name = name;
         if (opacity) { try { nl.opacity = Math.max(1, Math.min(100, Number(opacity))); } catch (eo) {} }
         doc.activeLayer = nl;
@@ -402,11 +457,10 @@ function _showPrev() {
         }
         var lay = src.activeLayer;
         if (lay.isBackgroundLayer) lay.isBackgroundLayer = false;
-        lay.duplicate(doc, ElementPlacement.PLACEATBEGINNING);
+        var nl = _transfer(src, doc, lay);
         src.close(SaveOptions.DONOTSAVECHANGES);
         src = null;
         app.activeDocument = doc;
-        var nl = doc.layers[0];
         if (cropped) {
             // zone retouchée posée exactement à sa place (pleine résolution, aucun agrandissement)
             var b = nl.bounds;

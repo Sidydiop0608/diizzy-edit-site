@@ -4,6 +4,7 @@
 const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
+const IS_MAC = (() => { try { return process.platform === 'darwin'; } catch (e) { return navigator.platform.indexOf('Mac') === 0; } })();
 const ENGINE_BUILD = '8'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
@@ -16,6 +17,16 @@ function jsx(code) {
   });
 }
 const q = (s) => JSON.stringify(String(s));
+// Photoshop (surtout sur Mac, sous Rosetta) peut refuser une opération s'il est
+// encore occupé : on réessaie deux fois avant d'afficher une erreur.
+async function jsxRetry(code, tries = 3) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try { return await jsx(code); }
+    catch (e) { last = e; if (!/refus|g[ée]n[ée]rale|general|pas répondu/i.test(String(e.message || e))) throw e; await new Promise(r => setTimeout(r, 700 * (i + 1))); }
+  }
+  throw last;
+}
 
 /* ------------------------------------------------------------ état */
 const values = {};
@@ -728,14 +739,14 @@ async function applyModules(modIds, layerName) {
   // onglet Lunettes : si une sélection (Lasso) est active, elle désigne les verres
   const split = modIds.length === 1 ? colorChange(modIds[0]) : null;
   const withSel = modIds.indexOf('lunettes') >= 0 || !!split;
-  const exp = (await jsx(`eclatExport(${withSel})`)).split('|');   // OK|chemin|bits|sélection
+  const exp = (await jsxRetry(`eclatExport(${withSel})`)).split('|');   // OK|chemin|bits|sélection
   const input = exp[1];
-  const output = input.replace(/\.tif$/i, '_res.tif');
+  const output = input.replace(/\.(tif|png)$/i, '_res.tif');
   busyLabel = '2/3 Retouche IA en cours…';
   const meta = { input, output, modules: modIds.map(id => ({ name: id, params: split ? withoutColor(paramsFor(id)) : paramsFor(id) })) };
   if (split) {
-    split.output = input.replace(/\.tif$/i, '_couleur.png');
-    split.mask_output = input.replace(/\.tif$/i, '_couleur_masque.png');
+    split.output = input.replace(/\.(tif|png)$/i, '_couleur.png');
+    split.mask_output = input.replace(/\.(tif|png)$/i, '_couleur_masque.png');
     if (exp[3]) split.selection = exp[3];
     meta.color_layer = split;
   }
@@ -751,11 +762,11 @@ async function applyModules(modIds, layerName) {
     : Number((document.getElementById('intensite') || { value: 100 }).value);
   // le calque principal n'est posé que s'il contient autre chose que la couleur
   const mainNeeded = !split || moduleIsActive(modIds[0], COLOR_KEYS);
-  if (mainNeeded) await jsx(`eclatPlace(${q(output)}, ${q(PREFIX + layerName)}, ${q(input)}, ${op})`);
+  if (mainNeeded) await jsxRetry(`eclatPlace(${q(output)}, ${q(PREFIX + layerName)}, ${q(input)}, ${op})`);
   else { try { require('fs').unlinkSync(output); } catch (e) { /* rien */ } try { require('fs').unlinkSync(input); } catch (e) { /* rien */ } }
   if (split && info.color_output) {
     busyLabel = '3/3 Calque de couleur (masque modifiable)…';
-    await jsx(`eclatPlaceMasked(${q(info.color_output)}, ${q(colorLayerName(modIds[0]))}, ${q(info.color_mask)}, 100)`);
+    await jsxRetry(`eclatPlaceMasked(${q(info.color_output)}, ${q(colorLayerName(modIds[0]))}, ${q(info.color_mask)}, 100)`);
   }
   try { await jsx(`eclatRestoreHidden('', ${q(mine.join('||'))})`); } catch (e) { /* rien */ }
   try {
@@ -925,7 +936,7 @@ function schedulePreview(delay) {
   if (!LIVE_PREVIEW || !pv.on) return;
   if (pv.canvas && pv.dragging) return;        // calque mis à jour au relâchement du curseur
   clearTimeout(pv.timer);
-  if (delay === undefined) delay = pv.dragging ? 30 : 250;
+  if (delay === undefined) delay = pv.dragging ? (IS_MAC ? 90 : 30) : (IS_MAC ? 350 : 250);
   pv.timer = setTimeout(runPreview, delay);
 }
 
@@ -1014,7 +1025,7 @@ async function runPreview() {
     //    immédiatement l'effet, même sur un ordinateur lent
     const t1 = Date.now();
     const out = pv.input.replace(/\.jpg$/i, fast ? '_rapide.jpg' : '_res.jpg');
-    const meta = { input: pv.input, output: out, naturel: !fast, max_side: fast ? 640 : 0, modules: mods };
+    const meta = { input: pv.input, output: out, naturel: !fast, max_side: fast ? (IS_MAC ? 480 : 640) : 0, modules: mods };
     if (ref) meta.reference = ref;
     const info = await engineFile(meta);
     const seq = ++pv.seq;
@@ -1071,7 +1082,7 @@ async function refineFull(seq, mods, ref) {
     const out = pv.inputFull.replace(/\.jpg$/i, '_res.jpg');
     const outSmall = pv.inputFull.replace(/\.jpg$/i, '_res_petit.jpg');
     const meta = { input: pv.inputFull, output: out, output_small: outSmall, small_side: 1400,
-      live: true, work_max: 1400, naturel: true, modules: mods };
+      live: true, work_max: IS_MAC ? 1100 : 1400, naturel: true, modules: mods };
     if (ref) meta.reference = ref;
     const info = await engineFile(meta);
     if (seq !== pv.seq || pv.dragging || !pv.touched) return;   // réglage changé entre-temps
@@ -1238,7 +1249,6 @@ async function activateLicence() {
 /* ------------------------------------------------------------ moteur : démarrage automatique */
 // Dossier du plugin : Windows %LOCALAPPDATA%\EclatRetouche,
 // Mac ~/Library/Application Support/EclatRetouche
-const IS_MAC = (() => { try { return process.platform === 'darwin'; } catch (e) { return navigator.platform.indexOf('Mac') === 0; } })();
 const LOCAL = (() => {
   try {
     const path = require('path');
