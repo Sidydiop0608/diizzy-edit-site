@@ -31,7 +31,7 @@
     return job;
   };
 
-  const st = { photos: [], cur: -1, seq: 0, running: false, again: false, timer: null, compare: false, busyOpen: false };
+  const st = { sel: new Set(), clip: null, clipFrom: '', photos: [], cur: -1, seq: 0, running: false, again: false, timer: null, compare: false, busyOpen: false };
   window.STUDIO_STATE = st;
 
   const $ = (id) => document.getElementById(id);
@@ -161,7 +161,7 @@
     const s = $('stStrip'); s.innerHTML = '';
     st.photos.forEach((p, i) => {
       const d = document.createElement('div');
-      d.className = 'stTh' + (i === st.cur ? ' cur' : '') + (p.opened ? ' done' : '') + (p.state === 'err' ? ' err' : '');
+      d.className = 'stTh' + (i === st.cur ? ' cur' : '') + (st.sel.has(p) ? ' sel' : '') + (p.opened ? ' done' : '') + (p.state === 'err' ? ' err' : '');
       d.title = p.name + (p.err ? ' — ' + p.err : '');
       if (p.thumb) { const im = document.createElement('img'); im.src = p.thumb; d.appendChild(im); }
       else { const t = document.createElement('span'); t.className = p.state === 'err' ? '' : 'stSpin'; t.textContent = p.state === 'err' ? '!' : ''; d.appendChild(t); }
@@ -169,8 +169,19 @@
       x.addEventListener('click', (ev) => { ev.stopPropagation(); removePhoto(i); });
       d.appendChild(x);
       if (p.opened) { const ok = document.createElement('i'); ok.textContent = '✓'; d.appendChild(ok); }
-      d.addEventListener('click', async () => {
-        if (p.state === 'ok') { select(i); return; }
+      d.addEventListener('click', async (ev) => {
+        // Ctrl (ou Cmd) + clic : ajouter / retirer de la sélection ; Maj + clic : plage
+        if (p.state === 'ok' && (ev.ctrlKey || ev.metaKey)) {
+          if (!st.sel.size && st.cur >= 0) st.sel.add(st.photos[st.cur]);
+          if (st.sel.has(p)) st.sel.delete(p); else st.sel.add(p);
+          renderStrip(); selInfo(); return;
+        }
+        if (p.state === 'ok' && ev.shiftKey && st.cur >= 0) {
+          const a = Math.min(st.cur, i), b = Math.max(st.cur, i);
+          st.sel.clear(); for (let k = a; k <= b; k++) if (st.photos[k].state === 'ok') st.sel.add(st.photos[k]);
+          renderStrip(); selInfo(); return;
+        }
+        if (p.state === 'ok') { if (st.sel.size) { st.sel.clear(); } select(i); renderStrip(); return; }
         if (p.state === 'err' && !busy) {          // nouvel essai
           p.state = 'load'; renderStrip();
           if (await prepareSafe(p, i)) { msg(p.name + ' importée.', 'ok'); select(i); }
@@ -185,6 +196,7 @@
   }
   function removePhoto(i) {
     if (st.cur >= 0 && st.cur < st.photos.length) st.photos[st.cur].settings = snapshot();
+    st.sel.delete(st.photos[i]);
     st.photos.splice(i, 1);
     if (!st.photos.length) { st.cur = -1; vOrig.removeAttribute('src'); vRes.removeAttribute('src'); clearDetail(); renderStrip(); liveHint(); return; }
     const n = Math.min(i, st.photos.length - 1);
@@ -354,6 +366,47 @@
   }
 
   function mpx(p) { return Math.max(1, ((p.ow || p.w * 3) * (p.oh || p.h * 3)) / 1e6); }
+
+  // ---- Copier / coller les réglages d'une photo à l'autre (Ctrl+C / Ctrl+V)
+  function selInfo() { if (st.sel.size > 1) msg(`${st.sel.size} photos sélectionnées : Ctrl+V pour leur coller les réglages copiés.`); }
+  function copySettings() {
+    if (st.cur < 0) return;
+    st.clip = snapshot();
+    st.clipFrom = st.photos[st.cur].name;
+    const n = activeMods().length;
+    msg(`Réglages de « ${st.clipFrom} » copiés (${n} module${n > 1 ? 's' : ''}). Ouvrez une autre photo (ou sélectionnez-en plusieurs avec Ctrl+clic) puis Ctrl+V.`, 'ok');
+    $('stPaste').disabled = false;
+  }
+  function pasteSettings(toAll) {
+    if (!st.clip || st.cur < 0) { msg('Copiez d’abord les réglages d’une photo retouchée (Ctrl+C).', 'err'); return; }
+    st.photos[st.cur].settings = snapshot();
+    const targets = toAll ? st.photos.filter(p => p.state === 'ok') : (st.sel.size ? Array.from(st.sel) : [st.photos[st.cur]]);
+    targets.forEach(p => { p.settings = JSON.parse(JSON.stringify(st.clip)); });
+    if (targets.indexOf(st.photos[st.cur]) >= 0) { restore(st.clip); schedulePreview(0); }
+    st.sel.clear(); renderStrip();
+    msg(`Réglages de « ${st.clipFrom} » collés sur ${targets.length} photo${targets.length > 1 ? 's' : ''}.`, 'ok');
+  }
+  $('stCopy').addEventListener('click', copySettings);
+  $('stPaste').addEventListener('click', () => pasteSettings(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || st.cropping) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod) return;
+    const k = (e.key || '').toLowerCase();
+    if (k === 'c') { e.preventDefault(); copySettings(); }
+    else if (k === 'v') { e.preventDefault(); pasteSettings(e.shiftKey); }       // Ctrl+Maj+V : toutes les photos
+    else if (k === 'a' && st.photos.length) { e.preventDefault(); st.photos.forEach(p => { if (p.state === 'ok') st.sel.add(p); }); renderStrip(); selInfo(); }
+  });
+  // Photoshop garde normalement ces raccourcis pour lui : on les demande pour le Studio
+  try {
+    const mac = process.platform === 'darwin';
+    const keys = mac
+      ? [{ keyCode: 8, metaKey: true }, { keyCode: 9, metaKey: true }, { keyCode: 9, metaKey: true, shiftKey: true }, { keyCode: 0, metaKey: true },
+         { keyCode: 123 }, { keyCode: 124 }, { keyCode: 49 }, { keyCode: 36 }, { keyCode: 53 }, { keyCode: 8 }]
+      : [{ keyCode: 67, ctrlKey: true }, { keyCode: 86, ctrlKey: true }, { keyCode: 86, ctrlKey: true, shiftKey: true }, { keyCode: 65, ctrlKey: true },
+         { keyCode: 37 }, { keyCode: 39 }, { keyCode: 32 }, { keyCode: 13 }, { keyCode: 27 }, { keyCode: 67 }];
+    window.__adobe_cep__.registerKeyEventsInterest(JSON.stringify(keys));
+  } catch (e) { /* rien */ }
 
   function copyToAll() {
     if (st.cur < 0) return;

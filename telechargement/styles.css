@@ -386,3 +386,4 @@ body.cropping #stView { cursor: crosshair; }
 #stCrop .nw { left: 0; top: 0; cursor: nwse-resize; } #stCrop .n { left: 50%; top: 0; cursor: ns-resize; } #stCrop .ne { left: 100%; top: 0; cursor: nesw-resize; }
 #stCrop .e { left: 100%; top: 50%; cursor: ew-resize; } #stCrop .se { left: 100%; top: 100%; cursor: nwse-resize; } #stCrop .s { left: 50%; top: 100%; cursor: ns-resize; }
 #stCrop .sw { left: 0; top: 100%; cursor: nesw-resize; } #stCrop .w { left: 0; top: 50%; cursor: ew-resize; }
+.stTh.sel { border-color: #ffffff; box-shadow: 0 0 0 2px var(--amber) inset; }
