@@ -38,15 +38,24 @@ def mblur(img, sigma, mask, eps=1e-3):
     (cheveux, fond) ne bavent pas sur la zone retouchée."""
     if sigma <= 0.05:
         return img
-    m = mask.astype(np.float32)
+    m = mask.astype(np.float32, copy=False)
     den = gblur(m, sigma)
     # hors du masque (den ~ 0) on garde l'image d'origine plutôt qu'une valeur aberrante
     w = smoothstep(0.02, 0.15, den)
+    dd = np.maximum(den, np.float32(eps))
     if img.ndim == 3:
-        res = gblur(img * m[..., None], sigma) / np.maximum(den, eps)[..., None]
-        return res * w[..., None] + img * (1 - w[..., None])
-    res = gblur(img * m, sigma) / np.maximum(den, eps)
-    return res * w + img * (1 - w)
+        res = gblur(img * m[..., None], sigma)
+        res /= dd[..., None]
+        res -= img
+        res *= w[..., None]
+        res += img
+        return res
+    res = gblur(img * m, sigma)
+    res /= dd
+    res -= img
+    res *= w
+    res += img
+    return res
 
 
 def box(img, r):
@@ -85,8 +94,17 @@ def luminance(rgb):
 
 
 def smoothstep(e0, e1, x):
-    t = np.clip((x - e0) / (e1 - e0 + 1e-8), 0, 1)
-    return t * t * (3 - 2 * t)
+    if not isinstance(x, np.ndarray):
+        t = min(max((x - e0) / (e1 - e0 + 1e-8), 0.0), 1.0)
+        return t * t * (3 - 2 * t)
+    t = x - e0
+    t *= 1.0 / (e1 - e0 + 1e-8)
+    np.clip(t, 0, 1, out=t)
+    r = t * t
+    t *= -2.0
+    t += 3.0
+    r *= t
+    return r
 
 
 def feather(mask, sigma):

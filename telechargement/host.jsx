@@ -606,3 +606,69 @@ function eclatToggleLayers(namesJoined) {
         return anyVisible ? "OFF" : "ON";
     } catch (e) { return _err(e); }
 }
+
+
+// Studio : ouvre la photo d'origine et pose la retouche (pleine résolution) en calque au-dessus
+function eclatStudioOpen(orig, res, name, opacity) {
+    try {
+        _quiet();
+        var doc = app.open(new File(orig));
+        var src = app.open(new File(res));
+        var lay = src.activeLayer;
+        if (lay.isBackgroundLayer) lay.isBackgroundLayer = false;
+        var nl;
+        try { nl = _transfer(src, doc, lay); }
+        finally { try { src.close(SaveOptions.DONOTSAVECHANGES); } catch (ec) {} try { app.activeDocument = doc; } catch (ea) {} }
+        nl.name = name;
+        try { nl.opacity = Math.max(1, Math.min(100, Number(opacity) || 100)); } catch (eo) {}
+        return "OK|" + doc.name;
+    } catch (e) { return _err(e); }
+}
+
+// Studio : développe un fichier RAW avec Camera Raw (réglages par défaut de l'appareil
+// ou ceux déjà faits dans Lightroom / Camera Raw via le fichier .xmp), sans fenêtre,
+// et l'enregistre en TIFF pour la retouche
+function eclatRawToTiff(raw, out, work, full) {
+    var d = null;
+    try {
+        _quiet();
+        var f = new File(raw);
+        if (!f.exists) return "ERR|RAW introuvable : " + raw;
+        d = app.open(f);
+        var o = new TiffSaveOptions();
+        o.imageCompression = TIFFEncoding.NONE;
+        o.layers = false;
+        o.embedColorProfile = true;
+        d.saveAs(new File(out), o, true, Extension.LOWERCASE);
+        var W0 = d.width.as("px"), H0 = d.height.as("px");
+        if (work || full) {
+            try {
+                try { d.convertProfile("sRGB IEC61966-2.1", Intent.RELATIVECOLORIMETRIC, true, false); } catch (ep) {}
+                if (d.bitsPerChannel != BitsPerChannelType.EIGHT) d.bitsPerChannel = BitsPerChannelType.EIGHT;
+                var j = new JPEGSaveOptions(); j.quality = 11; j.embedColorProfile = true;
+                // copie pleine taille : affichage net quand on zoome dans le Studio
+                if (full) d.saveAs(new File(full), j, true, Extension.LOWERCASE);
+                // copie de travail pour l'aperçu : 2000 px
+                if (work) {
+                    var k = 2000 / Math.max(W0, H0);
+                    if (k < 1) d.resizeImage(UnitValue(Math.round(W0 * k), "px"), UnitValue(Math.round(H0 * k), "px"), d.resolution, ResampleMethod.BICUBIC);
+                    var j2 = new JPEGSaveOptions(); j2.quality = 10; j2.embedColorProfile = true;
+                    d.saveAs(new File(work), j2, true, Extension.LOWERCASE);
+                }
+            } catch (ew) {}
+        }
+        d.close(SaveOptions.DONOTSAVECHANGES);
+        return "OK|" + out + "|" + W0 + "|" + H0;
+    } catch (e) { try { if (d) d.close(SaveOptions.DONOTSAVECHANGES); } catch (ec) {} return _err(e); }
+}
+
+// Studio : recadrage du document actif (rectangle en proportions 0..1)
+function eclatCropDoc(x, y, w, h) {
+    try {
+        var d = app.activeDocument, W = d.width.as("px"), H = d.height.as("px");
+        var l = Math.round(x * W), t = Math.round(y * H), r = Math.round((x + w) * W), b = Math.round((y + h) * H);
+        if (r - l < 2 || b - t < 2) return "OK|";
+        d.crop([UnitValue(l, "px"), UnitValue(t, "px"), UnitValue(r, "px"), UnitValue(b, "px")]);
+        return "OK|" + d.name;
+    } catch (e) { return _err(e); }
+}

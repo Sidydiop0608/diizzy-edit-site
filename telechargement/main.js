@@ -5,7 +5,7 @@ const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
 const IS_MAC = (() => { try { return process.platform === 'darwin'; } catch (e) { return navigator.platform.indexOf('Mac') === 0; } })();
-const ENGINE_BUILD = '8'; // numéro interne : un moteur plus ancien est redémarré
+const ENGINE_BUILD = '11'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -64,8 +64,31 @@ function msg(text, kind) {
   el.textContent = text || '';
   el.className = kind || '';
 }
+// ---- temps restant : appris à chaque retouche sur CET ordinateur
+function fmtDur(s) {
+  s = Math.max(1, Math.round(s));
+  return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+}
+const ETA = {
+  get(k, def) { try { const v = Number(localStorage.getItem('dz_eta_' + k)); return v > 0 ? v : def; } catch (e) { return def; } },
+  learn(k, v) { if (!(v > 0) || !isFinite(v)) return; try { const o = ETA.get(k, 0); localStorage.setItem('dz_eta_' + k, String(o ? o * 0.6 + v * 0.4 : v)); } catch (e) { /* rien */ } },
+  // texte « ≈ 25 s restantes » ; barre de progression réelle
+  show(label, elapsed, total) {
+    const left = total - elapsed;
+    const txt = left > 2 ? `≈ ${fmtDur(left)} restantes` : 'encore un instant…';
+    msg(`${label} ${txt}`);
+    setProgress(Math.min(0.97, elapsed / Math.max(1, total)));
+  }
+};
+function setProgress(f) {
+  const b = document.querySelector('#progress .bar'); if (!b) return;
+  if (f === null) { b.style.animation = ''; b.style.width = ''; return; }
+  b.style.animation = 'none'; b.style.transition = 'width 0.5s linear'; b.style.width = Math.round(f * 100) + '%';
+}
+
 function setBusy(b, text) {
   busy = b;
+  if (!b) setProgress(null);
   document.getElementById('progress').classList.toggle('hidden', !b);
   document.querySelectorAll('button').forEach(x => { x.disabled = b; });
   if (text) msg(text);
@@ -384,7 +407,16 @@ function buildUI() {
   if (ba) ba.style.display = 'none';
 
   document.getElementById('btnBeforeAfter').addEventListener('click', () => run(toggleBeforeAfter));
-  document.getElementById('btnBatch').addEventListener('click', () => run(batchFolder));
+  // Studio : grande fenêtre (réglages à gauche, photos à droite) pour retoucher plusieurs photos
+  if (!window.STUDIO) {
+    const sb = document.createElement('button');
+    sb.id = 'btnStudio'; sb.className = 'primary'; sb.textContent = 'Ouvrir le Studio (plusieurs photos)';
+    setTip(sb, 'Studio', 'Ouvre une grande fenêtre : importez vos photos, retouchez-les avec l’aperçu en direct, puis « Confirmer » les ouvre dans Photoshop.');
+    sb.addEventListener('click', () => { try { window.__adobe_cep__.requestOpenExtension('com.eclat.retouche.studio', ''); } catch (e) { msg('Studio indisponible : ' + e.message, 'err'); } });
+    quick.insertBefore(sb, document.getElementById('btnAuto'));
+  }
+  // « Traiter un dossier » retiré : le traitement par lot se fait dans le Studio
+  const bb = document.getElementById('btnBatch'); if (bb) bb.remove();
 }
 
 function mkButton(text, fn) {
@@ -705,14 +737,17 @@ async function run(fn) {
   if (pv.compare) { pv.compare = false; const cb = document.getElementById('pvCompare'); if (cb) { cb.classList.remove('on'); cb.textContent = '👀 Voir l’avant'; } }
   setBusy(true, 'Retouche en cours…');
   const t0 = Date.now();
+  const etaKey = fn === applyModulesRun ? 'panneau_appliquer' : 'panneau_autre';
+  const est = ETA.get(etaKey, 20);
   const timer = setInterval(() => {
-    if (busyLabel) msg(`${busyLabel} ${Math.round((Date.now() - t0) / 1000)} s — ne touchez pas à Photoshop pendant ce temps.`);
-  }, 1000);
+    if (busyLabel) ETA.show(busyLabel, (Date.now() - t0) / 1000, est);
+  }, 500);
   try {
     const note = await fn();
     // après une vraie retouche, l'aperçu en direct se met en pause (pas de double effet)
     if (fn === applyModulesRun) pv.touched = false;
     if (pv.on && fn !== toggleBeforeAfter) { pv.input = null; pv.key = ''; setTimeout(() => schedulePreview(0), 400); }
+    ETA.learn(etaKey, (Date.now() - t0) / 1000);
     msg((note || 'Terminé') + ` (${((Date.now() - t0) / 1000).toFixed(1)} s)`, 'ok');
   } catch (e) {
     console.error(e);
@@ -1392,7 +1427,7 @@ async function runDiag(forced) {
 }
 
 async function diagTick() {
-  if (!diagAuto() || busy || diag.running || pv.running || licOk !== true || !engineUp) return;
+  if (window.STUDIO || !diagAuto() || busy || diag.running || pv.running || licOk !== true || !engineUp) return;
   try {
     const dn = (await jsx('eclatDocName()')).split('|')[1];
     if (!dn) { const b = document.getElementById('diagbox'); if (b) b.classList.add('hidden'); diag.doc = null; return; }
@@ -1424,7 +1459,7 @@ setInterval(diagTick, 3000);
 (async () => {
   // nettoyage d'un aperçu laissé par une session précédente, AVANT de relancer l'aperçu
   await new Promise(r => setTimeout(r, 1200));
-  await removeCanvasPreview(true);
+  if (!window.STUDIO) await removeCanvasPreview(true);
   if (livePref() && !pv.on) { pv.on = true; pvToggleUI(); pvHint('Démarrage du moteur… l’aperçu s’affichera dès qu’il est prêt.'); }
   // si le moteur tourne avec une ancienne version, on le redémarre
   try {
@@ -1443,7 +1478,7 @@ setInterval(diagTick, 3000);
 setInterval(() => { if (!busy) checkEngine(); }, 6000);
 // photo active changée dans Photoshop : l'aperçu suit automatiquement
 setInterval(async () => {
-  if (!pv.on || busy || pv.running) return;
+  if (window.STUDIO || !pv.on || busy || pv.running) return;
   try {
     const dn = (await jsx('eclatDocName()')).split('|')[1];
     if (dn && dn !== '__occupe__' && dn !== pv.doc) { if (pv.doc) pv.touched = false; pv.input = null; schedulePreview(0); }

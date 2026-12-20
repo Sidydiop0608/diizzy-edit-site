@@ -710,5 +710,96 @@ var PRESETS = {
       "traits_hd": 50,
       "peau_riche": 25
     }
+  },
+  "Mélanine riche (peau dense & brillante)": {
+    "peau": {
+      "imperfections": 85,
+      "acne": 60,
+      "marques": 65,
+      "taches": 50,
+      "garder_grains_beaute": true,
+      "teint": 35,
+      "texture": 80,
+      "fs_visage": 75,
+      "fs_visage_hf": 10,
+      "fs_visage_bf": 70,
+      "fs_corps": 65,
+      "fs_corps_hf": 5,
+      "fs_corps_bf": 60,
+      "grain_regenere": 35,
+      "sculpter": 35,
+      "sculpt_traits": 70,
+      "sculpt_contours": 70
+    },
+    "dodgeburn": {
+      "micro": 70,
+      "lumieres": 70,
+      "ombres": 60,
+      "eclat": 70,
+      "suivre_lumiere": 70
+    },
+    "visage": {
+      "yeux_eclat": 40,
+      "yeux_nettete": 45,
+      "veines_yeux": 60
+    },
+    "couleur": {
+      "lumiere_peau": 25,
+      "eclat_peau": 20
+    },
+    "rendu": {
+      "peau_riche": 60,
+      "glow_peau": 45,
+      "traits_hd": 55,
+      "noirs_profonds": 10,
+      "clarte_sujet": 20
+    }
+  },
+  "Beauté glossy (éclat & volumes marqués)": {
+    "peau": {
+      "imperfections": 90,
+      "acne": 65,
+      "marques": 70,
+      "taches": 55,
+      "garder_grains_beaute": true,
+      "teint": 45,
+      "cernes": 35,
+      "texture": 70,
+      "fs_visage": 85,
+      "fs_visage_hf": 15,
+      "fs_visage_bf": 80,
+      "fs_corps": 75,
+      "fs_corps_hf": 5,
+      "fs_corps_bf": 70,
+      "grain_regenere": 45,
+      "sculpter": 45,
+      "sculpt_traits": 75,
+      "sculpt_contours": 75
+    },
+    "dodgeburn": {
+      "micro": 75,
+      "lumieres": 75,
+      "ombres": 65,
+      "eclat": 90,
+      "suivre_lumiere": 75,
+      "corps": true
+    },
+    "visage": {
+      "yeux_eclat": 45,
+      "yeux_nettete": 50,
+      "veines_yeux": 60,
+      "levres": 30
+    },
+    "couleur": {
+      "lumiere_peau": 20,
+      "eclat_peau": 25
+    },
+    "rendu": {
+      "peau_riche": 40,
+      "glow_peau": 60,
+      "traits_hd": 55,
+      "noirs_profonds": 20,
+      "lumieres_chaudes": 20
+    }
   }
 };

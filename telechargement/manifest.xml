@@ -2,6 +2,7 @@
 <ExtensionManifest Version="7.0" ExtensionBundleId="com.eclat.retouche" ExtensionBundleVersion="1.0.0" ExtensionBundleName="Diizzy Edit" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
     <Extension Id="com.eclat.retouche.panel" Version="1.0.0"/>
+    <Extension Id="com.eclat.retouche.studio" Version="1.0.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -42,6 +43,29 @@
             <Size><Height>780</Height><Width>360</Width></Size>
             <MinSize><Height>400</Height><Width>300</Width></MinSize>
             <MaxSize><Height>4000</Height><Width>2000</Width></MaxSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+    <Extension Id="com.eclat.retouche.studio">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./studio.html</MainPath>
+          <ScriptPath>./jsx/host.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--enable-nodejs</Parameter>
+            <Parameter>--mixed-context</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Modeless</Type>
+          <Geometry>
+            <Size><Height>860</Height><Width>1380</Width></Size>
+            <MinSize><Height>560</Height><Width>900</Width></MinSize>
+            <MaxSize><Height>4000</Height><Width>6000</Width></MaxSize>
           </Geometry>
         </UI>
       </DispatchInfo>

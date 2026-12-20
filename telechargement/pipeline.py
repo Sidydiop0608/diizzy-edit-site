@@ -18,7 +18,7 @@ from .analysis import Analysis
 VERSION = '1.0.0'
 # numéro interne de construction : change à chaque mise à jour du moteur pour que
 # le panneau redémarre un moteur ancien, même si le numéro de version reste 1.0.0
-BUILD = '8'
+BUILD = '11'
 MODULES = {
     'peau': skin.apply, 'visage': face.apply, 'vetements': clothes.apply,
     'cheveux': hair.apply, 'couleur': None, 'details': details.apply, 'fond': None,
@@ -65,7 +65,15 @@ WORK_MAX = 3200  # côté le plus long de la copie de travail (pixels)
 
 
 _AN_CACHE = {}
-_AN_CACHE_MAX = 3
+_AN_CACHE_MAX = 10
+
+# Résultats intermédiaires (après chaque module) pour l'aperçu en direct :
+# quand on bouge un réglage d'un module, les modules AVANT lui ne sont pas
+# recalculés (ex. : régler la couleur ne refait pas toute la peau).
+_STAGE_CACHE = {}
+_STAGE_MAX = 12
+_STAGE_PIX_MAX = 4_500_000
+SPOTS_PIX_MAX = 9_000_000   # au-delà : anti-boutons calculé sur une copie, correction agrandie
 
 
 def _analysis_for(rgb, key=None):
@@ -126,7 +134,23 @@ def _apply_modules(meta, rgb, ref, defer_spots=False):
     mods = sorted(mods, key=lambda m: ORDER.index(m['name']) if m.get('name') in ORDER else 99)
     out = rgb
     alpha = None
-    for m in mods:
+    key0 = meta.get('cache_key')
+    use_cache = bool(key0) and rgb.shape[0] * rgb.shape[1] <= _STAGE_PIX_MAX
+    start = 0
+    if use_cache:
+        base = (str(key0), bool(defer_spots), str(meta.get('reference') or ''), bool(meta.get('live')))
+        keys = [base + (json.dumps(mods[:i + 1], sort_keys=True, ensure_ascii=False),) for i in range(len(mods))]
+        for i in range(len(mods) - 1, -1, -1):
+            hit = _STAGE_CACHE.get(keys[i])
+            if hit is not None:
+                out, alpha, frr, warns = hit
+                out = out.copy()
+                an.full_res_replace = list(frr)
+                an.warnings = list(warns)
+                start = i + 1
+                break
+    for idx in range(start, len(mods)):
+        m = mods[idx]
         name, params = m.get('name'), m.get('params') or {}
         if name == 'couleur':
             out = color.apply(out, an, params, extra={'reference': ref})
@@ -137,6 +161,11 @@ def _apply_modules(meta, rgb, ref, defer_spots=False):
         else:
             an.warnings.append(f"Module inconnu : {name}")
         out = np.clip(out, 0, 1).astype(np.float32)
+        if use_cache:
+            if len(_STAGE_CACHE) >= _STAGE_MAX:
+                _STAGE_CACHE.pop(next(iter(_STAGE_CACHE)))
+            _STAGE_CACHE[keys[idx]] = (out.copy(), None if alpha is None else alpha.copy(),
+                                       list(getattr(an, 'full_res_replace', []) or []), list(an.warnings))
     return an, out, alpha
 
 
@@ -168,7 +197,23 @@ def _full_res_spots(out, an, meta, up, scale):
     fz, bz = skin._zone_masks(an)
     zones = [np.clip(up(z), 0, 1)[y0:y1, x0:x1] for z in (fz, bz)]
     prot = np.clip(up(skin.spot_protect(an)), 0, 1)[y0:y1, x0:x1]
-    res[y0:y1, x0:x1] = skin.remove_spots(out[y0:y1, x0:x1], mask[y0:y1, x0:x1], u, params, zones=zones, protect=prot)
+    crop = out[y0:y1, x0:x1]
+    npx = crop.shape[0] * crop.shape[1]
+    if npx <= SPOTS_PIX_MAX:
+        res[y0:y1, x0:x1] = skin.remove_spots(crop, mask[y0:y1, x0:x1], u, params, zones=zones, protect=prot)
+        return res
+    # très grandes photos : boutons détectés et corrigés sur une copie à ~9 Mpx
+    # (un bouton y fait encore plusieurs pixels), puis seule la CORRECTION est
+    # agrandie et ajoutée : le grain d'origine reste intact, 2 à 3 fois plus vite
+    f = (SPOTS_PIX_MAX / npx) ** 0.5
+    ch, cw = crop.shape[:2]
+    sw, sh = max(8, int(cw * f)), max(8, int(ch * f))
+    dn = lambda x: cv2.resize(x, (sw, sh), interpolation=cv2.INTER_AREA)
+    small = dn(crop)
+    fixed = skin.remove_spots(small, dn(mask[y0:y1, x0:x1]), u * f, params,
+                              zones=[dn(z) for z in zones], protect=dn(prot))
+    corr = cv2.resize(fixed - small, (cw, ch), interpolation=cv2.INTER_CUBIC)
+    res[y0:y1, x0:x1] = np.clip(crop + corr, 0, 1)
     return res
 
 
@@ -299,6 +344,62 @@ def _full_res_detail(out, an, meta, up):
     return np.clip(out + detail * w[..., None], 0, 1).astype(np.float32)
 
 
+def _detail_guard(out, src, an, meta):
+    """Garde-fou « ne pas dénaturer » (photos traitées directement à leur
+    taille : aperçus, photos web…). Tout le détail fin que la retouche a
+    perdu SANS le vouloir est rendu : cheveux, cils, yeux, bijoux, tissus,
+    et le grain de la peau. Restent retouchés comme demandé : les boutons et
+    taches retirés, le teint unifié, et les zones volontairement floutées
+    (fond). Le détail n'est jamais ajouté au-delà de celui de la photo."""
+    from .util import gblur, luminance
+    u = max(0.6, float(getattr(an, 'unit', 1.0)))
+    s = max(0.8, 0.7 * u)
+    hf_src = src - gblur(src, s)
+    hf_out = out - gblur(out, s)
+    try:
+        skin = np.clip(an.skin_retouch_mask(), 0, 1)
+    except Exception:
+        skin = np.zeros(out.shape[:2], np.float32)
+    p = {m.get('name'): (m.get('params') or {}) for m in (meta.get('modules') or [])}
+    # peau : le grain est rendu à moitié (la séparation de fréquences règle le reste)
+    tex = float(p.get('peau', {}).get('texture', 50) or 50) / 100.0 if 'peau' in p else 1.0
+    w = 1.0 - skin * (1.0 - (0.25 + 0.45 * tex))
+    # là où un bouton / une tache a été retiré : on ne remet rien
+    chg = gblur(np.abs(luminance(out) - luminance(src)), 2.0 * u)
+    spot = np.clip((chg - 0.025) / 0.05, 0, 1)
+    w = w * (1.0 - spot * skin)
+    # zones volontairement floutées ou débruitées (fond…) : rien
+    for m_, _k in (getattr(an, 'full_res_replace', None) or []):
+        if m_.shape[:2] == w.shape:
+            w = w * (1.0 - np.clip(m_, 0, 1))
+    lost = np.abs(hf_out) < np.abs(hf_src)
+    add = (hf_src - hf_out) * w[..., None] * lost
+    return np.clip(out + add, 0, 1).astype(np.float32)
+
+
+def _grain_cap(out, src, an, up=None):
+    """Sur la peau, le grain final ne dépasse jamais celui de la photo
+    d'origine de plus de 25 % : texture réelle, jamais de bruit ajouté."""
+    from .util import gblur
+    try:
+        skin = np.clip(np.maximum(an.skin_retouch_mask(), an.mask('skin')), 0, 1)
+        if up is not None:
+            skin = np.clip(up(skin), 0, 1)
+    except Exception:
+        return out
+    if skin.shape != out.shape[:2] or skin.max() < 0.05:
+        return out
+    u = max(0.6, float(getattr(an, 'unit', 1.0)))
+    s = max(0.8, 0.7 * u)
+    lo = gblur(out, s)
+    hf_o = out - lo
+    e_o = gblur(np.abs(hf_o).mean(axis=2), 3 * s) + 1e-4
+    e_s = gblur(np.abs(src - gblur(src, s)).mean(axis=2), 3 * s) + 1e-4
+    k = np.clip(1.25 * e_s / e_o, 0, 1)            # < 1 seulement là où le grain dépasse
+    k = 1 - skin * (1 - k)
+    return np.clip(lo + hf_o * k[..., None], 0, 1).astype(np.float32)
+
+
 def process_arrays(meta, rgb, alpha_in, ref):
     """Cœur commun : renvoie (info, tableau HxWxC float 0..1).
     Les grandes photos sont retouchées sur une copie allégée ; seule la
@@ -375,6 +476,8 @@ def process_arrays(meta, rgb, alpha_in, ref):
         out = _full_res_freq_high(out, an, meta, up, scale)
         out = _full_res_grain(out, rgb, an, meta, up, scale)
         out = _full_res_detail(out, an, meta, up)
+        if meta.get('garder_detail', True):
+            out = _grain_cap(out, rgb, an, up)
         # flou du décor / débruitage : là, le détail d'origine ne doit PAS revenir
         frr = getattr(an, 'full_res_replace', None)
         if frr:
@@ -384,8 +487,15 @@ def process_arrays(meta, rgb, alpha_in, ref):
             wf = np.clip(up(wsum), 0, 1)[..., None]
             out = np.clip(out + (up(out_s) - out) * wf, 0, 1).astype(np.float32)
     else:
-        out = _full_res_freq_high(out_s, an, meta, lambda x: x, 1.0)
+        out = out_s
+        if meta.get('garder_detail', True):
+            out = _detail_guard(out, rgb, an, meta)
+        out = _full_res_freq_high(out, an, meta, lambda x: x, 1.0)
         out = _full_res_grain(out, rgb, an, meta, lambda x: x, 1.0)
+        # netteté cheveux / détails / « Traits HD » : aussi sur les photos de taille moyenne et l'aperçu
+        out = _full_res_detail(out, an, meta, lambda x: x)
+        if meta.get('garder_detail', True):
+            out = _grain_cap(out, rgb, an)
     if meta.get('color_layer'):
         try:
             info_c = _color_layer(out, an, meta['color_layer'], up, (h, w))

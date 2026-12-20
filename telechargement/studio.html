@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link id="css" rel="stylesheet" href="styles.css">
+</head>
+<body class="studio">
+  <div id="stLeft">
+    <header>
+      <div class="brand">Diizzy Edit <span>Studio</span></div>
+      <div id="status" class="status off" title="État du moteur de retouche">● Moteur</div>
+    </header>
+
+    <section class="quick">
+      <select id="presetSelect"></select>
+      <button id="btnAuto" class="primary">✦ Retouche en 1 clic</button>
+      <div class="row">
+        <button id="btnBeforeAfter">Avant / Après</button>
+        <button id="btnBatch">Traiter un dossier…</button>
+      </div>
+    </section>
+
+    <nav id="tabs"></nav>
+    <main id="panels"></main>
+
+    <footer>
+      <div id="message"></div>
+      <div id="progress" class="hidden"><div class="bar"></div></div>
+    </footer>
+  </div>
+
+  <div id="stRight">
+    <div id="stBar">
+      <button id="stImport" class="primary">＋ Importer des photos</button>
+      <button id="stCompare" title="Maintenir appuyé (ou la touche Espace) pour voir l'avant">👀 Avant</button>
+      <span id="stInfo"></span>
+      <span class="stSpacer"></span>
+      <button id="stCopyAll" title="Donne les réglages de cette photo à toutes les photos importées">Réglages → toutes</button>
+      <button id="stExport" title="Retouche toutes les photos et les enregistre en JPG dans un dossier, sans les ouvrir dans Photoshop">Exporter toutes en JPG…</button>
+      <button id="stOpenAll">Tout ouvrir dans Photoshop</button>
+      <button id="stOk" class="primary">Confirmer · Ouvrir dans Photoshop</button>
+    </div>
+    <div id="stTools">
+      <button id="stFit" title="Afficher toute la photo (double-clic sur la photo)">Ajuster</button>
+      <button id="stZ100" title="Taille réelle (double-clic sur la photo)">100 %</button>
+      <button id="stZm" title="Dézoomer (molette)">−</button><span id="stZoom">—</span><button id="stZp" title="Zoomer (molette)">+</button>
+      <span class="stSep"></span>
+      <button id="stCropBtn" title="Recadrer la photo (C)">✂ Recadrer</button>
+      <span id="stCropBar">
+        <select id="stRatio">
+          <option value="orig">Format d’origine</option><option value="free">Libre</option>
+          <option value="1">1:1 carré</option><option value="0.8">4:5 portrait</option><option value="1.25">5:4</option>
+          <option value="0.6667">2:3 portrait</option><option value="1.5">3:2</option>
+          <option value="0.5625">9:16 story</option><option value="1.7778">16:9</option>
+        </select>
+        <button id="stCropRot" title="Inverser portrait / paysage">⟲</button>
+        <button id="stCropOk" class="primary">Valider</button>
+        <button id="stCropCancel">Annuler</button>
+        <button id="stCropClear" title="Revenir à la photo entière">Sans recadrage</button>
+      </span>
+      <span class="stSpacer"></span>
+      <span id="stLive"></span>
+    </div>
+    <div id="stView">
+      <div id="stWrap">
+        <img id="stOrig" alt="">
+        <img id="stRes" alt="">
+        <img id="stDetO" alt="">
+        <img id="stDetR" alt="">
+        <div id="stCrop"><i class="h nw"></i><i class="h n"></i><i class="h ne"></i><i class="h e"></i><i class="h se"></i><i class="h s"></i><i class="h sw"></i><i class="h w"></i></div>
+      </div>
+      <div id="stHint"><b>Glissez vos photos ici</b><br>ou cliquez « Importer des photos »<br><span>JPG, PNG, TIFF ou RAW (CR2, CR3, NEF, ARW, DNG, RAF…) · plusieurs photos à la fois · flèches ← → pour passer d’une photo à l’autre</span></div>
+      <div id="stBadge"></div>
+    </div>
+    <div id="stStrip"></div>
+  </div>
+
+  <script>
+  (function () {
+    window.STUDIO = true;
+    var base = '';
+    try {
+      var p = require('path'), fs = require('fs');
+      var root = process.platform === 'darwin'
+        ? p.join(require('os').homedir(), 'Library', 'Application Support', 'EclatRetouche')
+        : p.join(process.env.LOCALAPPDATA, 'EclatRetouche');
+      var d = p.join(root, 'cep');
+      if (fs.existsSync(p.join(d, 'studio.js'))) { var u = d.replace(/\\/g, '/'); base = 'file://' + (u.charAt(0) === '/' ? '' : '/') + encodeURI(u) + '/'; }
+      window.ECLAT_CEP_DIR = fs.existsSync(d) ? d : null;
+    } catch (e) { base = ''; }
+    if (base) document.getElementById('css').href = base + 'styles.css?' + Date.now();
+    function load(src, next) {
+      var s = document.createElement('script');
+      s.src = base + src + (base ? '?' + Date.now() : '');
+      s.onload = next;
+      s.onerror = function () { if (base) { base = ''; load(src, next); } };
+      document.body.appendChild(s);
+    }
+    load('presets.js', function () { load('main.js', function () { load('studio.js', function () {}); }); });
+  })();
+  </script>
+</body>
+</html>
