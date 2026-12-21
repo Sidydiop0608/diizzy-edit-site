@@ -48,7 +48,7 @@ var MODULE_DEFS = [
       ok: 'Calques Dodge & Burn créés. Pinceau doux, opacité 3–8 % : blanc sur Dodge, noir sur Burn (touche X pour inverser).' }
   ]},
   { id: 'visage', label: 'Visage', layer: 'Visage', controls: [
-    { k: 'yeux_eclat', l: 'Éclat des yeux' },
+    { k: 'yeux_eclat', l: 'Blanchir les yeux' },
     { k: 'yeux_nettete', l: 'Netteté des yeux' },
     { k: 'dents', l: 'Blanchiment des dents' },
     { k: 'yeux_rouges', l: 'Yeux rouges' },

@@ -5,7 +5,7 @@ const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
 const IS_MAC = (() => { try { return process.platform === 'darwin'; } catch (e) { return navigator.platform.indexOf('Mac') === 0; } })();
-const ENGINE_BUILD = '14'; // numéro interne : un moteur plus ancien est redémarré
+const ENGINE_BUILD = '15'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
@@ -160,7 +160,7 @@ const TIPS = {
     corps_volume: 'Donne du volume aux épaules, à la poitrine, au ventre et aux bras.'
   },
   visage: {
-    yeux_eclat: 'Rend les yeux plus lumineux et vivants.',
+    yeux_eclat: 'Blanchit le blanc des yeux (jaune et rouge enlevés), sans toucher à l’iris ni aux cils.',
     yeux_nettete: 'Renforce la netteté des yeux et des cils.',
     dents: 'Blanchit les dents en restant naturel (pas de blanc « néon »).',
     yeux_rouges: 'Supprime l’effet yeux rouges du flash.',

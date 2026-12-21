@@ -49,19 +49,26 @@ def _eyes(rgb, an, f, params, u):
     out = rgb
     if eclat > 0:
         def brighten(crop, m):
+            """Blanchir les yeux : seul le BLANC de l'œil (sclère) est éclairci et
+            débarrassé de son jaune / rouge. L'iris, la pupille, les cils et le
+            trait d'eye-liner ne bougent pas. Reste un blanc naturel, jamais fluo."""
             lab = to_lab(crop)
             L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
             ir = iris_c[...]
-            sclera = m * (1 - ir)
-            # Blanc de l'œil : désaturé + éclairci (sans devenir « fluo »)
-            L = L + sclera * eclat * np.clip(90 - L, 0, 30) * 0.7  # blanc naturel, jamais « fluo »
-            a = a * (1 - sclera * 0.5 * eclat)
-            b = b * (1 - sclera * 0.5 * eclat)
-            # Iris : éclat + contraste local
-            Lb = gblur(L, 1.2 * u)
-            L = L + ir * eclat * (L - Lb) * 0.3
-            c = 1 + ir * eclat * 0.1
-            return from_lab(np.stack([L, a * c, b * c], -1))
+            zone = m * (1 - np.clip(ir * 1.4, 0, 1))
+            sel = zone > 0.5
+            if sel.sum() < 12:
+                return crop
+            hi = float(np.percentile(L[sel], 92))
+            lo = 0.55 * hi
+            # poids « c'est du blanc d'œil » : clair dans la zone (pas les cils)
+            w = zone * np.clip((L - lo) / max(hi - lo, 1e-3), 0, 1)
+            w = gblur(w, 0.25 * u)
+            target = min(max(hi + 6.0, 70.0), 90.0)
+            L = L + w * eclat * np.clip(target - L, 0, 22) * 0.75
+            a = a * (1 - w * 0.75 * eclat)
+            b = b - w * eclat * 0.8 * np.clip(b - 3.0, 0, None)   # garde un blanc ivoire
+            return from_lab(np.stack([L, a, b], -1))
         bb = _bb(eye, 4 * u)
         if bb:
             y0, y1, x0, x1 = bb
