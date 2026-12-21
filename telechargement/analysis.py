@@ -32,6 +32,9 @@ LIPS_OUTER = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 
 LIPS_INNER = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191]
 RIGHT_BROW = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46]
 LEFT_BROW = [336, 296, 334, 293, 300, 276, 283, 282, 295, 285]
+# ouvertures des narines (trous du nez) : jamais retouchées
+RIGHT_NOSTRIL = [239, 79, 166, 59, 75, 240, 60, 99, 97, 242, 238]
+LEFT_NOSTRIL = [459, 309, 392, 289, 305, 460, 290, 328, 326, 462, 458]
 FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377,
              152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 
@@ -295,6 +298,7 @@ class Analysis:
             k = max(3, int(5 * self.unit)) | 1
             m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
             m = feather(m, 2.0 * self.unit)
+            m = np.maximum(m, self.nostril_mask())
         else:
             raise KeyError(name)
         self._cache[name] = m
@@ -388,6 +392,42 @@ class Analysis:
                 self._cache[key] = cv2.resize(self.rgb, (max(1, int(round(self.w * q))), max(1, int(round(self.h * q)))),
                                               interpolation=cv2.INTER_AREA)
         return self._cache[key]
+
+    def nostril_mask(self):
+        """Trous du nez (+ une petite marge) : la retouche de peau n'y entre pas."""
+        key = '_nostrils'
+        if key in self._cache:
+            return self._cache[key]
+        u = self.unit
+        m = np.zeros((self.h, self.w), np.float32)
+        for f in self.faces:
+            geo = np.zeros((self.h, self.w), np.uint8)
+            for poly in (RIGHT_NOSTRIL, LEFT_NOSTRIL):
+                hull = cv2.convexHull(f[poly].astype(np.float32)).astype(np.int32)
+                cv2.fillPoly(geo, [hull], 1)
+            # zone de recherche : dessous du nez (les repères bougent un peu de 3/4)
+            pts = f[RIGHT_NOSTRIL + LEFT_NOSTRIL + [1, 2, 94, 19, 141, 370]]
+            x0, y0 = np.maximum(pts.min(0) - 4 * u, 0).astype(int)
+            x1, y1 = np.minimum(pts.max(0) + 4 * u, [self.w, self.h]).astype(int)
+            if x1 - x0 < 4 or y1 - y0 < 4:
+                continue
+            g = geo[y0:y1, x0:x1]
+            kz = max(3, int(3 * u)) | 1
+            zone = cv2.dilate(cv2.fillPoly(np.zeros_like(g), [cv2.convexHull((pts - [x0, y0]).astype(np.int32))], 1),
+                              cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kz, kz)))
+            L = self.rgb[y0:y1, x0:x1].astype(np.float32) @ np.float32([0.299, 0.587, 0.114])
+            ref = float(np.median(L[zone > 0])) if (zone > 0).any() else 0.0
+            dark = np.clip((0.72 * ref - L) / max(0.22 * ref, 1e-3), 0, 1) * zone
+            # garde les taches sombres reliées au trou (pas les pores isolés)
+            dark = cv2.morphologyEx(dark, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(0.6 * u)) | 1,) * 2))
+            kg = max(3, int(1.5 * u)) | 1
+            geo_d = cv2.dilate(g, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kg, kg))).astype(np.float32)
+            sub = np.maximum(geo_d, cv2.dilate(dark, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kg, kg))))
+            m[y0:y1, x0:x1] = np.maximum(m[y0:y1, x0:x1], sub)
+        if m.any():
+            m = feather(m, 1.0 * u)
+        self._cache[key] = m
+        return m
 
     def skin_retouch_mask(self):
         """Peau à retoucher : peau détectée, sans yeux/bouche/sourcils."""

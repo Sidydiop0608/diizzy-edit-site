@@ -5,7 +5,7 @@ const ENGINE = 'http://127.0.0.1:47821';
 const PREFIX = 'Diizzy Edit · ';
 const ENGINE_VERSION = '1.0.0';
 const IS_MAC = (() => { try { return process.platform === 'darwin'; } catch (e) { return navigator.platform.indexOf('Mac') === 0; } })();
-const ENGINE_BUILD = '12'; // numéro interne : un moteur plus ancien est redémarré
+const ENGINE_BUILD = '13'; // numéro interne : un moteur plus ancien est redémarré
 
 function jsx(code) {
   return new Promise((resolve, reject) => {
