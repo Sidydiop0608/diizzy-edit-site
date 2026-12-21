@@ -763,9 +763,26 @@
     if (e.key === 'ArrowLeft' && st.cur > 0) select(st.cur - 1);
   });
 
-  // dans le Studio, les boutons « Appliquer … » de chaque onglet sont remplacés par « Confirmer »
-  document.querySelectorAll('#panels .actions button.primary').forEach(b => { b.textContent = 'Confirmer'; b.onclick = null;
-    const nb = b.cloneNode(true); nb.addEventListener('click', () => confirmRun(false)); b.parentNode.replaceChild(nb, b); });
+  // Dans le Studio, RIEN ne part dans Photoshop depuis les réglages de gauche :
+  // seul le bouton « Confirmer · Ouvrir dans Photoshop » (en haut) ouvre la photo.
+  // Les boutons « Appliquer … » des onglets deviennent « Valider » : ils gardent
+  // les réglages pour cette photo et mettent l'aperçu à jour, c'est tout.
+  document.querySelectorAll('#panels .actions button.primary').forEach(b => {
+    const nb = b.cloneNode(true); nb.textContent = 'Valider ces réglages'; nb.onclick = null;
+    nb.title = 'Garde ces réglages pour la photo affichée. Pour l’ouvrir dans Photoshop : « Confirmer · Ouvrir dans Photoshop », en haut.';
+    nb.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (st.cur < 0) { msg('Importez d’abord une photo.', 'err'); return; }
+      st.photos[st.cur].settings = snapshot(); schedulePreview(0); renderStrip();
+      msg('Réglages validés pour cette photo. Elle ne s’ouvre dans Photoshop qu’avec « Confirmer · Ouvrir dans Photoshop ».', 'ok');
+    });
+    b.parentNode.replaceChild(nb, b);
+  });
+  // « Avant / Après » de gauche : compare dans l'aperçu du Studio (pas dans Photoshop)
+  const bba = document.getElementById('btnBeforeAfter');
+  if (bba) { const nb = bba.cloneNode(true); nb.addEventListener('click', (e) => { e.preventDefault(); setCompare(!st.compare); }); bba.parentNode.replaceChild(nb, bba); }
+  // les yeux des curseurs agissent sur l'aperçu du Studio, jamais sur les calques Photoshop
+  try { pv.on = true; } catch (e) { /* rien */ }
   document.title = 'Diizzy Edit';
   renderStrip(); liveHint();
 })();
