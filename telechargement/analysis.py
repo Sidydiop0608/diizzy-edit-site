@@ -299,6 +299,7 @@ class Analysis:
             m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
             m = feather(m, 2.0 * self.unit)
             m = np.maximum(m, self.nostril_mask())
+            m = np.maximum(m, self.piercing_mask())
         else:
             raise KeyError(name)
         self._cache[name] = m
@@ -428,6 +429,58 @@ class Analysis:
             m = feather(m, 1.0 * u)
         self._cache[key] = m
         return m
+
+    def piercing_mask(self):
+        """Piercings, clous, petits bijoux posés sur la peau : un point de métal
+        très lumineux, net, isolé (la brillance de la peau, elle, est diffuse et
+        en grappe). La retouche (imperfections, lissage) ne les touche pas."""
+        key = '_piercings'
+        if key in self._cache:
+            return self._cache[key]
+        u = self.unit
+        out = np.zeros((self.h, self.w), np.float32)
+        try:
+            sk = np.maximum(self.mask('face_skin'), self.mask('body_skin'))
+            ys, xs = np.nonzero(sk > 0.5)
+            if len(ys):
+                pad = int(4 * u)
+                y0, y1 = max(0, ys.min() - pad), min(self.h, ys.max() + pad + 1)
+                x0, x1 = max(0, xs.min() - pad), min(self.w, xs.max() + pad + 1)
+                L = self.rgb[y0:y1, x0:x1].astype(np.float32) @ np.float32([0.299, 0.587, 0.114])
+                k = max(3, int(4 * u)) | 1
+                th = L - cv2.morphologyEx(L, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+                G = cv2.morphologyEx(cv2.GaussianBlur(L, (0, 0), 0.7), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
+                # un bijou brille souvent en anneau : on réunit ses reflets
+                cand = ((th > 0.3) & (sk[y0:y1, x0:x1] > 0.5) & (L > 0.72)).astype(np.uint8)
+                kc = max(3, int(0.8 * u)) | 1
+                cand = cv2.morphologyEx(cand, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kc, kc)))
+                n, lab, st, _ = cv2.connectedComponentsWithStats(cand, 8)
+                for i in range(1, n):
+                    bx, by, bw, bh, ar = st[i]
+                    if ar < 0.8 * u * u or ar > 15 * u * u or max(bw, bh) > 5 * u or max(bw, bh) > 2.5 * min(bw, bh) + 2:
+                        continue
+                    r = max(bw, bh) / 2.0
+                    pd = int(3 * r + 1.5 * u)
+                    Y0, Y1, X0, X1 = max(0, by - pd), min(L.shape[0], by + bh + pd), max(0, bx - pd), min(L.shape[1], bx + bw + pd)
+                    mm = lab[Y0:Y1, X0:X1] == i
+                    own = float(th[Y0:Y1, X0:X1][mm].max())
+                    kn = int(r + 1.2 * u) * 2 + 1
+                    near = cv2.dilate(mm.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kn, kn))) > 0
+                    other = float(th[Y0:Y1, X0:X1][~near].max()) if (~near).any() else 0.0
+                    lmax = float(L[Y0:Y1, X0:X1][mm].max())
+                    fill = ar / float(bw * bh)
+                    gmax = float(G[Y0:Y1, X0:X1][near].max())
+                    if own > 0.45 and lmax > 0.8 and other < 0.7 * own and fill > 0.12 and gmax > 0.25:
+                        kk = int(r + 1.0 * u) * 2 + 1
+                        blob = cv2.dilate(mm.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kk, kk)))
+                        sub = out[y0 + Y0:y0 + Y1, x0 + X0:x0 + X1]
+                        np.maximum(sub, blob.astype(np.float32), out=sub)
+                if out.any():
+                    out = feather(out, 0.7 * u)
+        except Exception as e:  # pragma: no cover
+            self.warnings.append(f"Piercings : {e}")
+        self._cache[key] = out
+        return out
 
     def skin_retouch_mask(self):
         """Peau à retoucher : peau détectée, sans yeux/bouche/sourcils."""
