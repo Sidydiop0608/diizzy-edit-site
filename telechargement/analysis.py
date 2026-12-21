@@ -273,6 +273,11 @@ class Analysis:
         idx = {'background': 0, 'hair': 1, 'body_skin': 2, 'face_skin': 3, 'clothes': 4, 'others': 5}
         if name in idx:
             m = self._up(p[..., idx[name]])
+            if name in ('face_skin', 'body_skin'):
+                # bord de la peau recalé sur la photo : voile, foulard, col,
+                # manches ou mèches de couleur proche de la peau ne sont plus
+                # pris dans la retouche (le masque IA déborde de plusieurs pixels)
+                m = self._snap_skin_edge(m, face=(name == 'face_skin'))
         elif name == 'skin':
             m = np.clip(self.mask('face_skin') + self.mask('body_skin'), 0, 1)
         elif name == 'person':
@@ -294,6 +299,95 @@ class Analysis:
             raise KeyError(name)
         self._cache[name] = m
         return m
+
+    def _snap_skin_edge(self, m, face=False):
+        """Recale le bord d'un masque de peau sur les vrais contours :
+        dans la bande incertaine, chaque pixel est comparé à la peau sûre
+        voisine et à ce qui est sûrement autre chose (tissu, voile, mèches,
+        fond). Ne fait que RETIRER (jamais ajouter) ; les trous fermés
+        (ombre d'un œil, maquillage) sont rendus. Calcul à définition réduite
+        (≈ 3 px par unité), puis appliqué au masque pleine définition."""
+        try:
+            u = self.unit
+            h, w = m.shape
+            if m.max() < 0.3:
+                return m
+            q = float(min(1.0, max(0.2, 3.0 / max(u, 1e-3))))
+            sw, sh = max(1, int(round(w * q))), max(1, int(round(h * q)))
+            rs = lambda a, it=cv2.INTER_AREA: cv2.resize(a, (sw, sh), interpolation=it) if q < 1 else a
+            ms = rs(m)
+            uq = u * q
+            inside = (ms > 0.5).astype(np.uint8)
+            din = cv2.distanceTransform(inside, cv2.DIST_L2, 5)
+            Dp = 6.0 * uq
+            band = (ms > 0.02) & (din < 3 * Dp)
+            if not band.any():
+                return m
+            fg = ((din >= Dp) & (ms > 0.85)).astype(np.float32)
+            bg = (ms < 0.3).astype(np.float32)
+            ys, xs = np.nonzero(band)
+            R = 8.0 * uq
+            pad = int(3 * R) + 2
+            y0, y1 = max(0, ys.min() - pad), min(sh, ys.max() + pad + 1)
+            x0, x1 = max(0, xs.min() - pad), min(sw, xs.max() + pad + 1)
+            small_rgb = self._rgb_at(q)
+            lab = cv2.cvtColor(np.ascontiguousarray(small_rgb[y0:y1, x0:x1]).astype(np.float32), cv2.COLOR_RGB2LAB)
+            lab[..., 0] *= 0.6
+            F, B = fg[y0:y1, x0:x1], bg[y0:y1, x0:x1]
+            wf = gblur(F, R) + 1e-4
+            wb = gblur(B, R) + 1e-4
+            df = np.zeros(F.shape, np.float32)
+            db = np.zeros(F.shape, np.float32)
+            for c in range(3):
+                ch = lab[..., c]
+                df += (ch - gblur(ch * F, R) / wf) ** 2
+                db += (ch - gblur(ch * B, R) / wb) ** 2
+            pr = db / (df + db + 1e-6)
+            pr = np.where((wf > 0.02) & (wb > 0.02), pr, 1.0).astype(np.float32)
+            pr = gblur(pr, max(0.5, 0.5 * uq))
+            gate = np.ones((sh, sw), np.float32)
+            gate[y0:y1, x0:x1] = np.clip((pr - 0.35) / 0.3, 0, 1)
+            gate[~band] = 1.0
+            if face and self.faces:
+                # le visage ne s'étend pas loin au-delà de son ovale (voile, capuche)
+                ov = np.zeros((sh, sw), np.uint8)
+                fwm = 1.0
+                for f in self.faces:
+                    fw = float(np.ptp(f[:, 0])) * q
+                    fwm = max(fwm, fw)
+                    one = np.zeros((sh, sw), np.uint8)
+                    cv2.fillPoly(one, [(f[FACE_OVAL] * q).astype(np.int32)], 1)
+                    kk = int(0.09 * fw) * 2 + 1
+                    ov = np.maximum(ov, cv2.dilate(one, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kk, kk))))
+                gate = gate * gblur(ov.astype(np.float32), 0.03 * fwm)
+            # trous fermés entièrement entourés de peau gardée : rendus
+            kept = (ms * gate) > 0.5
+            hole = ((ms > 0.5) & ~kept).astype(np.uint8)
+            n, labl, st, _ = cv2.connectedComponentsWithStats(hole, connectivity=4)
+            if n > 1:
+                ring = (cv2.dilate(hole, np.ones((3, 3), np.uint8)) > 0) & (hole == 0)
+                lab_d = cv2.dilate(labl.astype(np.float32), np.ones((3, 3), np.uint8)).astype(np.int32)
+                bad = np.bincount(lab_d[ring & ~kept], minlength=n)
+                fill = bad == 0
+                fill[0] = False
+                if fill.any():
+                    gate = np.maximum(gate, np.clip(gblur(fill[labl].astype(np.float32), 1.0) * 1.5, 0, 1))
+            if q < 1:
+                gate = cv2.resize(gate, (w, h), interpolation=cv2.INTER_LINEAR)
+            return np.clip(m * gate, 0, 1).astype(np.float32)
+        except Exception as e:  # pragma: no cover
+            self.warnings.append(f"Bord de peau : {e}")
+            return m
+
+    def _rgb_at(self, q):
+        key = ('_rgb_at', round(q, 4))
+        if key not in self._cache:
+            if q >= 1:
+                self._cache[key] = self.rgb
+            else:
+                self._cache[key] = cv2.resize(self.rgb, (max(1, int(round(self.w * q))), max(1, int(round(self.h * q)))),
+                                              interpolation=cv2.INTER_AREA)
+        return self._cache[key]
 
     def skin_retouch_mask(self):
         """Peau à retoucher : peau détectée, sans yeux/bouche/sourcils."""
