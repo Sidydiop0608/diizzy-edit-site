@@ -60,14 +60,17 @@ def _eyes(rgb, an, f, params, u):
             if sel.sum() < 12:
                 return crop
             hi = float(np.percentile(L[sel], 92))
-            lo = 0.55 * hi
+            lo = 0.5 * hi
             # poids « c'est du blanc d'œil » : clair dans la zone (pas les cils)
-            w = zone * np.clip((L - lo) / max(hi - lo, 1e-3), 0, 1)
+            w = zone * np.clip((L - lo) / max(hi - lo, 1e-3), 0, 1) ** 0.8
             w = gblur(w, 0.25 * u)
-            target = min(max(hi + 6.0, 70.0), 90.0)
-            L = L + w * eclat * np.clip(target - L, 0, 22) * 0.75
-            a = a * (1 - w * 0.75 * eclat)
-            b = b - w * eclat * 0.8 * np.clip(b - 3.0, 0, None)   # garde un blanc ivoire
+            # blanc plus franc, mais plafonné : l'œil garde son modelé (ombre de
+            # la paupière, coin de l'œil) et ne vire jamais au blanc « fluo »
+            target = min(max(hi + 12.0, 76.0), 92.0)
+            lift = np.clip(target - L, 0, 30) * (0.55 + 0.45 * np.clip((L - lo) / max(hi - lo, 1e-3), 0, 1))
+            L = L + w * eclat * lift
+            a = a * (1 - w * 0.9 * eclat)
+            b = b - w * eclat * 0.92 * np.clip(b - 2.5, 0, None)   # garde un blanc ivoire très léger
             return from_lab(np.stack([L, a, b], -1))
         bb = _bb(eye, 4 * u)
         if bb:
