@@ -36,6 +36,7 @@
       <button data-view="visits"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Visiteurs</span></button>
       <button data-view="new"><svg viewBox="0 0 24 24"><path d="M12.65 10A6 6 0 1 0 12.65 14H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg><span>Nouvelle licence</span></button>
       <button data-view="gift"><svg viewBox="0 0 24 24"><path d="M20 7h-2.18A3 3 0 0 0 12 3.4 3 3 0 0 0 6.18 7H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8h1a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-5-2a1 1 0 1 1 0 2h-2V6a1 1 0 0 1 1-1zM9 5a1 1 0 0 1 1 1v1H9a1 1 0 0 1 0-2zm2 15H7v-8h4zm0-10H5V9h6zm6 10h-4v-8h4zm2-10h-6V9h6z"/></svg><span>Offrir un essai</span></button>
+      <button data-view="promo"><svg viewBox="0 0 24 24"><path d="M21.41 11.58l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .55.22 1.05.59 1.42l9 9a2 2 0 0 0 2.83 0l7-7a2 2 0 0 0-.01-2.84zM5.5 7A1.5 1.5 0 1 1 7 5.5 1.5 1.5 0 0 1 5.5 7z"/></svg><span>Codes promo</span></button>
       <button data-view="sales"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05C16.19 13.89 17 15.02 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Ventes & clients</span></button>
       <button data-view="check"><svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z"/></svg><span>Vérifier une clé</span></button>
       <button data-view="settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58-1.92-3.32-2.39.96a7 7 0 0 0-1.63-.94L14.87 3.5h-3.84l-.36 2.68a7 7 0 0 0-1.63.94l-2.39-.96-1.92 3.32 2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58 1.92 3.32 2.39-.96c.5.39 1.05.71 1.63.94l.36 2.68h3.84l.36-2.68a7 7 0 0 0 1.63-.94l2.39.96 1.92-3.32zM12.95 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span>Réglages</span></button>
@@ -209,6 +210,46 @@
       </div>
     </section>
 
+    <!-- ---------- Codes promo ---------- -->
+    <section class="view" id="v-promo" hidden>
+      <div class="grid2 grid-new">
+        <form class="card" id="promoForm" autocomplete="off">
+          <div class="card-h"><h2>Créer un code promo</h2></div>
+          <p class="muted small">Le client tape ce code sur la page d’achat : le prix passe au prix réduit et le bouton Wave ouvre le paiement au bon montant. Le code est revérifié par le serveur quand il envoie sa demande.</p>
+          <label>Code
+            <span class="row-in"><input class="input mono" id="pCode" maxlength="24" placeholder="Ex. TEST-AMINA" style="text-transform:uppercase"><button type="button" class="btn btn-ghost btn-sm" id="pGen">Générer</button></span>
+          </label>
+          <label>Pour qui ? (facultatif)<input class="input" id="pNote" maxlength="80" placeholder="Ex. Amina, testeuse"></label>
+          <div class="grid2">
+            <label>Prix réduit (FCFA)<input class="input" id="pPrix" type="number" min="100" step="100" value="10000"></label>
+            <label>Utilisations<select class="input" id="pMax"><option value="1" selected>1 seule fois</option><option value="5">5 fois</option><option value="10">10 fois</option><option value="0">Illimité</option></select></label>
+          </div>
+          <label>Valable jusqu’au (facultatif)<input class="input" id="pFin" type="date"></label>
+          <button class="btn btn-amber btn-block" type="submit" id="pBtn">🏷️ Créer le code</button>
+          <p class="err" id="pErr" role="alert"></p>
+        </form>
+        <div class="card result">
+          <div class="card-h"><h2>À envoyer au client</h2></div>
+          <div class="empty" id="pEmpty"><svg viewBox="0 0 24 24"><path d="M21.41 11.58l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .55.22 1.05.59 1.42l9 9a2 2 0 0 0 2.83 0l7-7a2 2 0 0 0-.01-2.84zM5.5 7A1.5 1.5 0 1 1 7 5.5 1.5 1.5 0 0 1 5.5 7z"/></svg><p>Crée un code : le message WhatsApp prêt à envoyer apparaîtra ici.</p></div>
+          <div id="pBox" hidden>
+            <p class="ok">✓ Code créé</p>
+            <div class="access">
+              <span class="access-l">Code promo</span>
+              <b class="access-code mono" id="pOutCode"></b>
+              <span class="access-l">Lien d’achat (code déjà rempli)</span>
+              <span class="access-link mono" id="pOutLink"></span>
+            </div>
+            <a class="btn btn-wa btn-block" id="pWa" target="_blank" rel="noopener">Envoyer sur WhatsApp</a>
+            <button class="btn btn-ghost btn-sm btn-block" id="pCopy">Copier le message</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Mes codes promo</h2></div>
+        <div class="tablewrap" id="promoList"></div>
+      </div>
+    </section>
+
     <!-- ---------- Ventes ---------- -->
     <section class="view" id="v-sales" hidden>
       <div class="card">
@@ -285,6 +326,7 @@
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-in">
     <button data-view="gift">🎁 Offrir un essai</button>
+    <button data-view="promo">🏷️ Codes promo</button>
     <button data-view="sales">Ventes & clients</button>
     <button data-view="check">Vérifier une clé</button>
     <button data-view="settings">Réglages</button>

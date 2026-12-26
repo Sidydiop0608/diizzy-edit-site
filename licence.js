@@ -23,11 +23,42 @@
   var params = new URLSearchParams(location.search);
   if (params.get('code')) code.value = fmtCode(params.get('code'));
 
+  // ---------------------------------------------------------------- code promo
+  var WAVE = 'https://pay.wave.com/m/M_sn_00tNTehdvvxG/c/sn/?amount=';
+  var PRIX = 15200, promo = null;
+  function fcfa(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function setPrice(p, code) {
+    promo = code ? { code: code, prix: p } : null;
+    $('#amount').textContent = fcfa(p) + ' FCFA';
+    var old = $('#amountOld'); old.hidden = !code; old.textContent = code ? ' au lieu de ' + fcfa(PRIX) + ' FCFA' : '';
+    $('#payBtn').href = WAVE + p;
+    $('#payBtn').textContent = 'Payer ' + fcfa(p) + ' F avec Wave';
+  }
+  $('#promoOpen').onclick = function () { $('#promoRow').hidden = false; $('#promoOpen').hidden = true; $('#promo').focus(); };
+  function applyPromo() {
+    var c = $('#promo').value.toUpperCase().replace(/[^A-Z0-9-]/g, ''), msg = $('#promoMsg');
+    $('#promo').value = c;
+    if (!c) { setPrice(PRIX, null); msg.textContent = ''; msg.className = 'promo-msg'; return; }
+    var b = $('#promoApply'); b.disabled = true; msg.className = 'promo-msg'; msg.textContent = 'Vérification…';
+    fetch('/api/promo?code=' + encodeURIComponent(c))
+      .then(function (r) { return r.json().catch(function () { return { ok: false, erreur: 'Serveur indisponible, réessaie.' }; }); })
+      .then(function (r) {
+        b.disabled = false;
+        if (!r.ok) { setPrice(PRIX, null); msg.className = 'promo-msg bad'; msg.textContent = r.erreur || 'Code promo refusé.'; return; }
+        setPrice(r.prix, r.code); msg.className = 'promo-msg ok'; msg.textContent = '✓ Code ' + r.code + ' appliqué : tu paies ' + fcfa(r.prix) + ' F.';
+      })
+      .catch(function () { b.disabled = false; msg.className = 'promo-msg bad'; msg.textContent = 'Connexion impossible, réessaie.'; });
+  }
+  $('#promoApply').onclick = applyPromo;
+  $('#promo').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyPromo(); } });
+  $('#promo').addEventListener('input', function () { if (promo && $('#promo').value.toUpperCase() !== promo.code) { setPrice(PRIX, null); $('#promoMsg').textContent = ''; } });
+  if (params.get('promo')) { $('#promoOpen').click(); $('#promo').value = params.get('promo'); applyPromo(); }
+
   // ---------------------------------------------------------------- envoi
   $('#form').addEventListener('submit', function (e) {
     e.preventDefault();
     var err = $('#err'); err.textContent = '';
-    var data = { nom: $('#nom').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(), code: code.value.trim(), pay: $('#pay').value, ref: $('#ref').value.trim(), site: $('#site').value, ms: Date.now() - t0 };
+    var data = { nom: $('#nom').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(), code: code.value.trim(), pay: $('#pay').value, ref: $('#ref').value.trim(), site: $('#site').value, ms: Date.now() - t0, promo: promo ? promo.code : '' };
     if (data.nom.length < 2) return showErr('Indique ton nom.', '#nom');
     if (data.tel.replace(/\D/g, '').length < 8) return showErr('Indique ton numéro WhatsApp.', '#tel');
     if (data.code && !/^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(data.code)) return showErr('Le code ordinateur doit ressembler à 7F3A-91C2-0B5E (ou laisse la case vide).', '#code');

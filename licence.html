@@ -33,7 +33,15 @@
         <span class="num">1</span>
         <div class="step-body">
           <h2>Paie avec Wave</h2>
-          <p>Montant : <b>15 200 FCFA</b>. Garde la référence de la transaction (dans ton historique Wave).</p>
+          <p>Montant : <b id="amount">15 200 FCFA</b><span id="amountOld" class="old" hidden></span>. Garde la référence de la transaction (dans ton historique Wave).</p>
+          <div class="promo" id="promoBox">
+            <button type="button" class="link" id="promoOpen">J’ai un code promo</button>
+            <div class="promo-row" id="promoRow" hidden>
+              <input id="promo" maxlength="24" class="mono" autocomplete="off" placeholder="Ex. TEST-AMINA" aria-label="Code promo">
+              <button type="button" class="btn btn-ghost btn-sm" id="promoApply">Appliquer</button>
+            </div>
+            <p class="promo-msg" id="promoMsg" role="status"></p>
+          </div>
           <a class="btn btn-amber" id="payBtn" href="https://pay.wave.com/m/M_sn_00tNTehdvvxG/c/sn/?amount=15200" target="_blank" rel="noopener">Payer 15 200 F avec Wave</a>
         </div>
       </li>

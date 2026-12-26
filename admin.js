@@ -7,7 +7,7 @@
   const DEFAULT_MSG = 'Bonjour {nom} 👋\n\nMerci pour ton achat de Diizzy Edit (licence à vie) !\n\n🔑 Ton code d’activation : {cle}\n\nPour l’activer : ouvre Photoshop → Fenêtre → Extensions (héritées) → Diizzy Edit, colle le code puis clique sur « Activer » (avec Internet).\n\nBesoin d’aide ? Réponds simplement à ce message.\n— Diizzy Studio';
 
   const ESSAI_MSG = 'Salut 👋\n\nVoici ton accès gratuit pour tester Diizzy Edit, mon plugin de retouche pour Photoshop (valable jusqu’au {fin}).\n\n👉 Télécharge le plugin et suis les étapes ici :\n{lien}\n\n🔑 Ton code d’activation : {cle}\n\nDis-moi ensuite ce qui marche bien, ce qui bug et ce que tu changerais 🙏\n— Diizzy Studio';
-  let seed = null, sales = [], demandes = [], config = { prix: 15200, msg: '' }, visits = null, reqFilter = 'attente', last = null;
+  let seed = null, sales = [], demandes = [], promos = [], config = { prix: 15200, msg: '' }, visits = null, reqFilter = 'attente', last = null;
 
   // ---------------------------------------------------------------- utilitaires
   const fmt = (n) => new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + ' F';
@@ -79,7 +79,7 @@
   }
 
   // ---------------------------------------------------------------- navigation
-  const TITLES = { gift: 'Offrir un essai', dash: 'Tableau de bord', req: 'Demandes de licence', visits: 'Visiteurs', new: 'Nouvelle licence', sales: 'Ventes & clients', check: 'Vérifier une clé', settings: 'Réglages' };
+  const TITLES = { promo: 'Codes promo', gift: 'Offrir un essai', dash: 'Tableau de bord', req: 'Demandes de licence', visits: 'Visiteurs', new: 'Nouvelle licence', sales: 'Ventes & clients', check: 'Vérifier une clé', settings: 'Réglages' };
   function go(v) {
     if (v === 'more') { $('#sheet').hidden = false; return; }
     $('#sheet').hidden = true;
@@ -101,8 +101,8 @@
     try {
       const before = demandes.filter((d) => d.statut === 'attente').length;
       const r = await api('GET', '/api/admin/donnees');
-      sales = r.ventes || []; demandes = r.demandes || []; config = Object.assign({ prix: 15200, msg: '' }, r.config || {});
-      fillSettings(); renderSales(); renderReq();
+      sales = r.ventes || []; demandes = r.demandes || []; promos = r.promos || []; config = Object.assign({ prix: 15200, msg: '' }, r.config || {});
+      fillSettings(); renderSales(); renderReq(); renderPromos();
       const after = demandes.filter((d) => d.statut === 'attente').length;
       if (silent && after > before) toast('🔔 Nouvelle demande de licence !');
     } catch (e) { if (!silent) toast(e.message); }
@@ -163,6 +163,7 @@
           <span><small>WhatsApp</small><i>${esc(d.tel)}</i></span>
           <span><small>Code ordinateur</small><i class="mono">${d.code === '*' ? '1er PC qui active' : esc(d.code)}</i></span>
           <span><small>Paiement</small><i>${esc(d.pay)} · ${fmt(d.montant)}</i></span>
+          ${d.promo ? `<span><small>Code promo</small><i class="mono promo-tag">🏷️ ${esc(d.promo)}</i></span>` : ''}
           <span><small>Référence</small><i class="mono">${esc(d.ref)}</i></span>
           ${d.email ? `<span><small>Email</small><i>${esc(d.email)}</i></span>` : ''}
           ${d.statut === 'refusee' ? `<span><small>Motif</small><i>${esc(d.motif)}</i></span>` : ''}
@@ -210,6 +211,52 @@
 
   // ---------------------------------------------------------------- nouvelle licence (manuelle)
   const isEssai = () => false;   // les essais se font dans l'onglet « Offrir un essai »
+  // ---------------------------------------------------------------- codes promo
+  const promoLink = (c) => location.origin + '/licence?promo=' + encodeURIComponent(c);
+  const promoMsg = (p) => `Bonjour${p.note ? ' ' + p.note.split(/[ ,]/)[0] : ''} 👋\nMerci d’avoir testé Diizzy Edit ! Voici ton code promo : *${p.code}*\nAvec ce code, la licence à vie passe à *${fmt(p.prix)}* au lieu de ${fmt(config.prix)}.\nAchète ici (le code est déjà rempli) : ${promoLink(p.code)}`;
+  function genCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r = ''; const b = crypto.getRandomValues(new Uint8Array(5)); b.forEach((x) => { r += A[x % A.length]; }); return 'DZ-' + r; }
+  $('#pGen').onclick = () => { const n = $('#pNote').value.trim().split(/[ ,]/)[0].toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').slice(0, 10); $('#pCode').value = n ? 'TEST-' + n : genCode(); };
+  $('#pCode').addEventListener('input', () => { $('#pCode').value = $('#pCode').value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); });
+  $('#promoForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('#pErr').textContent = '';
+    if (!$('#pCode').value) $('#pGen').click();
+    const b = $('#pBtn'); b.disabled = true;
+    try {
+      const r = await api('POST', '/api/admin/promo-creer', { code: $('#pCode').value, prix: +$('#pPrix').value, max: +$('#pMax').value, note: $('#pNote').value.trim(), fin: $('#pFin').value });
+      promos.unshift(r.promo); renderPromos(); showPromo(r.promo);
+      $('#pCode').value = ''; $('#pNote').value = ''; toast('Code ' + r.promo.code + ' créé ✓');
+    } catch (z) { $('#pErr').textContent = z.message; }
+    b.disabled = false;
+  });
+  function showPromo(p) {
+    $('#pEmpty').hidden = true; $('#pBox').hidden = false;
+    $('#pOutCode').textContent = p.code; $('#pOutLink').textContent = promoLink(p.code);
+    $('#pWa').href = 'https://wa.me/?text=' + encodeURIComponent(promoMsg(p));
+    $('#pCopy').onclick = () => copy(promoMsg(p), 'Message');
+  }
+  function renderPromos() {
+    const el = $('#promoList'); if (!el) return;
+    if (!promos.length) { el.innerHTML = '<div class="empty"><p>Aucun code pour l’instant. Crée le premier au-dessus.</p></div>'; return; }
+    const etat = (p) => !p.actif ? ['refusee', 'Désactivé'] : (p.max > 0 && p.used >= p.max) ? ['validee', 'Utilisé'] : (p.fin && p.fin < today()) ? ['refusee', 'Expiré'] : ['attente', 'Actif'];
+    el.innerHTML = `<table class="tbl"><thead><tr><th>Code</th><th>Pour</th><th>Prix</th><th>Utilisé</th><th>Par</th><th>État</th><th></th></tr></thead><tbody>${promos.map((p) => { const [c, l] = etat(p); return `
+      <tr data-code="${esc(p.code)}"><td><b class="mono">${esc(p.code)}</b></td><td>${esc(p.note || '—')}</td><td>${fmt(p.prix)}</td>
+      <td>${p.used || 0} / ${p.max > 0 ? p.max : '∞'}</td><td class="small">${(p.utilisations || []).map((u) => esc(u.nom) + ' (' + esc(u.numero) + ')').join(', ') || '—'}</td>
+      <td><span class="st ${c}" style="margin:0">${l}</span></td>
+      <td><div class="rowact"><button class="btn btn-ghost btn-sm" data-p="msg">Message</button><button class="btn btn-ghost btn-sm" data-p="toggle">${p.actif ? 'Désactiver' : 'Réactiver'}</button><button class="icon-btn del" data-p="del" title="Supprimer"><svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg></button></div></td></tr>`; }).join('')}</tbody></table>`;
+  }
+  $('#promoList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-p]'); if (!b) return;
+    const code = b.closest('tr').dataset.code, p = promos.find((x) => x.code === code); if (!p) return;
+    if (b.dataset.p === 'msg') { showPromo(p); window.scrollTo(0, 0); return; }
+    b.disabled = true;
+    try {
+      if (b.dataset.p === 'toggle') { const r = await api('POST', '/api/admin/promo-modifier', { code, actif: !p.actif }); Object.assign(p, r.promo); toast(p.actif ? 'Code réactivé' : 'Code désactivé'); }
+      if (b.dataset.p === 'del') { if (!confirmDel(code)) { b.disabled = false; return; } await api('POST', '/api/admin/promo-supprimer', { code }); promos = promos.filter((x) => x.code !== code); toast('Code supprimé'); }
+      renderPromos();
+    } catch (z) { toast(z.message); b.disabled = false; }
+  });
+  function confirmDel(code) { return window.confirm('Supprimer le code ' + code + ' ?'); }
+
   function syncType() { /* rien : licences payantes uniquement ici */ }
   // fin d'essai précise à la minute (heure UTC) : créé lundi 15h, 2 jours → mercredi 15h
   const finEssai = (n) => new Date(Date.now() + Math.min(7, Math.max(1, +n || 2)) * 86400000).toISOString().slice(0, 16) + 'Z';
