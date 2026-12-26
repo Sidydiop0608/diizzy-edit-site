@@ -163,6 +163,7 @@
           <span><small>WhatsApp</small><i>${esc(d.tel)}</i></span>
           <span><small>Code ordinateur</small><i class="mono">${d.code === '*' ? '1er PC qui active' : esc(d.code)}</i></span>
           <span><small>Paiement</small><i>${esc(d.pay)} · ${fmt(d.montant)}</i></span>
+          ${d.paye ? `<span><small>Wave</small><i class="promo-tag">✓ Paiement confirmé par Wave</i></span>` : ''}
           ${d.promo ? `<span><small>Code promo</small><i class="mono promo-tag">🏷️ ${esc(d.promo)}</i></span>` : ''}
           <span><small>Référence</small><i class="mono">${esc(d.ref)}</i></span>
           ${d.email ? `<span><small>Email</small><i>${esc(d.email)}</i></span>` : ''}

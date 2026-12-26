@@ -54,15 +54,74 @@
   $('#promo').addEventListener('input', function () { if (promo && $('#promo').value.toUpperCase() !== promo.code) { setPrice(PRIX, null); $('#promoMsg').textContent = ''; } });
   if (params.get('promo')) { $('#promoOpen').click(); $('#promo').value = params.get('promo'); applyPromo(); }
 
+  // ---------------------------------------------------------------- paiement Wave vérifié (si activé)
+  var AUTO = false, cmd = null, CK = 'dz_cmd';
+  function cmdGet() { try { return JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) { return null; } }
+  function cmdSet(v) { try { v ? localStorage.setItem(CK, JSON.stringify(v)) : localStorage.removeItem(CK); } catch (e) { /* rien */ } }
+  function lockForm(on) {
+    $('#formLock').hidden = !on; $('#form').hidden = on;
+    Array.prototype.forEach.call(document.querySelectorAll('#form .manual'), function (el) { el.hidden = AUTO; });
+  }
+  function payState(txt, cls, retry) {
+    var el = $('#payState'); el.hidden = !txt; el.className = 'paystate ' + (cls || ''); el.innerHTML = '';
+    if (!txt) return; el.appendChild(document.createTextNode(txt));
+    if (retry) { var b = document.createElement('button'); b.type = 'button'; b.className = 'link'; b.textContent = 'Vérifier à nouveau'; b.onclick = checkCmd; el.appendChild(document.createTextNode(' ')); el.appendChild(b); }
+  }
+  function checkCmd() {
+    if (!cmd) return;
+    payState('Vérification du paiement auprès de Wave…');
+    fetch('/api/paiement?id=' + encodeURIComponent(cmd.id) + '&t=' + encodeURIComponent(cmd.t))
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) { payState(r.erreur || 'Paiement introuvable.', 'bad'); cmdSet(null); cmd = null; return; }
+        if (r.statut === 'payee' && !r.utilisee) {
+          payState('✓ Paiement de ' + fcfa(r.prix) + ' F confirmé par Wave. Remplis maintenant ta demande (étape 2).', 'ok');
+          $('#payBtn').hidden = true; $('#promoBox').hidden = true; setPrice(r.prix, r.promo || null); lockForm(false);
+          $('#form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (r.statut === 'payee') {
+          payState('Ce paiement a déjà servi pour une demande. Pour une nouvelle licence, paie à nouveau.', 'bad'); cmdSet(null); cmd = null;
+        } else if (r.statut === 'expiree') {
+          payState('Le paiement n’a pas été terminé (session expirée). Clique sur « Payer » pour recommencer.', 'bad'); cmdSet(null); cmd = null;
+        } else {
+          payState(params.get('echec') ? 'Le paiement n’a pas abouti. Tu peux réessayer.' : 'Paiement pas encore confirmé par Wave.', 'bad', !params.get('echec'));
+        }
+      })
+      .catch(function () { payState('Connexion impossible. Vérifie ton Internet.', 'bad', true); });
+  }
+  $('#payBtn').addEventListener('click', function (e) {
+    if (!AUTO) return; // paiement manuel : lien Wave classique
+    e.preventDefault();
+    var btn = $('#payBtn'); btn.textContent = 'Ouverture de Wave…';
+    fetch('/api/paiement', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ promo: promo ? promo.code : '' }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r.ok && r.url) { cmdSet({ id: r.id, t: r.t }); location.href = r.url; return; }
+        setPrice(promo ? promo.prix : PRIX, promo ? promo.code : null);
+        if (r.manuel) { AUTO = false; lockForm(false); window.open($('#payBtn').href, '_blank'); return; }
+        payState(r.erreur || 'Impossible d’ouvrir Wave.', 'bad');
+      })
+      .catch(function () { setPrice(promo ? promo.prix : PRIX, promo ? promo.code : null); payState('Connexion impossible. Vérifie ton Internet.', 'bad'); });
+  });
+  fetch('/api/paiement?mode=1').then(function (r) { return r.json(); }).then(function (r) {
+    AUTO = !!(r && r.auto);
+    if (!AUTO) return;
+    $('#payBtn').removeAttribute('target');
+    lockForm(true);
+    if (params.get('cmd') && params.get('t')) { cmd = { id: params.get('cmd'), t: params.get('t') }; cmdSet(cmd); }
+    else cmd = cmdGet();
+    if (cmd) checkCmd();
+  }).catch(function () { /* paiement manuel */ });
+
   // ---------------------------------------------------------------- envoi
   $('#form').addEventListener('submit', function (e) {
     e.preventDefault();
     var err = $('#err'); err.textContent = '';
-    var data = { nom: $('#nom').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(), code: code.value.trim(), pay: $('#pay').value, ref: $('#ref').value.trim(), site: $('#site').value, ms: Date.now() - t0, promo: promo ? promo.code : '' };
+    var data = { nom: $('#nom').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(), code: code.value.trim(), pay: $('#pay').value, ref: $('#ref').value.trim(), site: $('#site').value, ms: Date.now() - t0, promo: promo ? promo.code : '', cmd: cmd ? cmd.id : '', ct: cmd ? cmd.t : '' };
     if (data.nom.length < 2) return showErr('Indique ton nom.', '#nom');
     if (data.tel.replace(/\D/g, '').length < 8) return showErr('Indique ton numéro WhatsApp.', '#tel');
     if (data.code && !/^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(data.code)) return showErr('Le code ordinateur doit ressembler à 7F3A-91C2-0B5E (ou laisse la case vide).', '#code');
-    if (data.ref.length < 3) return showErr('Indique la référence de ton paiement.', '#ref');
+    if (!AUTO && data.ref.length < 3) return showErr('Indique la référence de ton paiement.', '#ref');
+    if (AUTO && !cmd) return showErr('Paie d’abord avec Wave (étape 1).');
     if (!$('#ok').checked) return showErr('Coche la case pour confirmer ton paiement.', '#ok');
     var btn = $('#send'); btn.disabled = true; btn.textContent = 'Envoi…';
     fetch('/api/demande', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
@@ -70,7 +129,7 @@
       .then(function (r) {
         btn.disabled = false; btn.textContent = 'Envoyer ma demande';
         if (!r.ok) return showErr(r.erreur || 'Erreur, réessaie.');
-        var d = { id: r.id, t: r.t, numero: r.numero, nom: data.nom, code: data.code };
+        var d = { id: r.id, t: r.t, numero: r.numero, nom: data.nom, code: data.code }; cmdSet(null);
         store.set(d);
         history.replaceState(null, '', 'licence?id=' + encodeURIComponent(d.id) + '&t=' + encodeURIComponent(d.t));
         showStatus(d);
