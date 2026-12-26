@@ -26,6 +26,7 @@ export default async (req, context) => {
   }
   const lic = checkKey(cleTxt);
   if (!lic) return fail('Clé de licence invalide.');
+  if (await db().get('revoque/' + sha256(lic.cle).slice(0, 32))) return fail('Cette licence a été annulée. Écris à Diizzy Studio sur WhatsApp (77 334 45 37).', 403);
   const code = String(b.code || '').toUpperCase();
   if (!CODE_RE.test(code)) return fail('Code ordinateur invalide.');
   if (lic.code !== '*') return json({ ok: true, lie: false, cle: lic.cle });

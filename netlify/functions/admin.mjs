@@ -107,6 +107,24 @@ export default async (req, context) => {
       return json({ ok: true, demande: pub(d) });
     }
 
+    case 'annuler-demande': {
+      // retire une demande ; si une licence avait été créée, elle est annulée (code court supprimé, activation refusée)
+      const d = await store.get('demande/' + clean(b.id, 30), { type: 'json' });
+      if (!d) return fail('Demande introuvable.', 404);
+      if (d.cle) {
+        await store.set('revoque/' + sha256(d.cle).slice(0, 32), new Date().toISOString());
+        if (d.court) await store.delete('code/' + d.court);
+        const ventes = (await readVentes(store)).filter((v) => v.cle !== d.cle);
+        await store.setJSON('ventes', ventes);
+      }
+      if (d.promo && d.statut !== 'refusee') {
+        const p = await store.get('promo/' + d.promo, { type: 'json' });
+        if (p) { p.used = Math.max(0, (p.used || 0) - 1); p.utilisations = (p.utilisations || []).filter((u) => u.numero !== d.numero); await store.setJSON('promo/' + p.code, p); }
+      }
+      await store.delete('demande/' + d.id);
+      return json({ ok: true });
+    }
+
     case 'supprimer-demande': {
       await store.delete('demande/' + clean(b.id, 30));
       return json({ ok: true });
