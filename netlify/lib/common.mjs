@@ -79,6 +79,20 @@ export async function siteSalt() {
 }
 
 export const DEFAULT_CONFIG = { prix: 15200, msg: '' };
+
+// ---------------------------------------------------------------- codes promo (créés par le vendeur dans l'admin)
+export const PROMO_RE = /^[A-Z0-9][A-Z0-9-]{2,23}$/;
+export const normPromo = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+export async function getPromo(code) {
+  code = normPromo(code); if (!PROMO_RE.test(code)) return null;
+  return (await db().get('promo/' + code, { type: 'json' })) || null;
+}
+export function promoValide(p) {
+  if (!p || !p.actif) return false;
+  if (p.max > 0 && (p.used || 0) >= p.max) return false;
+  if (p.fin && p.fin < new Date().toISOString().slice(0, 10)) return false;
+  return true;
+}
 export async function getConfig() { return Object.assign({}, DEFAULT_CONFIG, (await db().get('config/reglages', { type: 'json' })) || {}); }
 
 export const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
