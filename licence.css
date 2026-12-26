@@ -102,22 +102,3 @@ input:focus, select:focus { outline: none; border-color: var(--amber); }
 .guide { color: var(--amber); font-weight: 600; font-size: 14px; text-align: center; }
 #osMac { display: grid; gap: 10px; }
 #osMac[hidden] { display: none; }
-
-/* code promo */
-.promo { display: grid; gap: 6px; }
-.promo .link { justify-self: start; margin: 0; color: var(--amber); }
-.promo-row { display: flex; gap: 8px; max-width: 420px; }
-.promo-row input { text-transform: uppercase; letter-spacing: .5px; }
-.step-body .promo-row .btn { justify-self: auto; width: auto; flex: 0 0 auto; }
-.promo-msg { font-size: 14px; min-height: 0; }
-.promo-msg.ok { color: var(--ok); }
-.promo-msg.bad { color: var(--bad); }
-.old { color: var(--muted); text-decoration: line-through; margin-left: 6px; font-size: 14px; }
-
-/* paiement vérifié */
-.paystate { font-size: 14px; color: var(--muted); }
-.paystate.ok { color: var(--ok); font-weight: 600; }
-.paystate.bad { color: var(--bad); }
-.paystate .link { margin: 0; color: var(--amber); }
-.formlock { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; border: 1.5px dashed var(--line); background: rgba(242,167,16,.06); color: var(--text); font-size: 15px; }
-
