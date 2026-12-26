@@ -173,6 +173,7 @@
           ${d.statut === 'attente' ? `<button class="btn btn-ok btn-sm" data-a="valider">✓ Valider et créer la licence</button><button class="btn btn-bad btn-sm" data-a="refuser">Refuser</button>` : ''}
           ${d.statut === 'validee' ? `<button class="btn btn-ghost btn-sm" data-a="copier">Copier la clé</button><a class="btn btn-wa btn-sm" href="${esc(waLink(d))}" target="_blank" rel="noopener">Envoyer la clé sur WhatsApp</a>` : ''}
           ${d.statut !== 'validee' ? `<a class="btn btn-ghost btn-sm" href="https://wa.me/${waNumber(d.tel)}" target="_blank" rel="noopener">Écrire au client</a>` : ''}
+          ${d.statut !== 'refusee' ? `<button class="btn btn-ghost btn-sm" data-a="annuler">${d.statut === 'validee' ? 'Annuler la licence et supprimer' : 'Supprimer la demande'}</button>` : ''}
           ${d.statut === 'refusee' ? `<button class="icon-btn del" data-a="supprimer" title="Supprimer la demande"><svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg></button>` : ''}
         </div>
       </article>`).join('')
@@ -189,6 +190,18 @@
       const box = document.createElement('div'); box.className = 'req-refuse';
       box.innerHTML = '<input class="input" maxlength="200" placeholder="Motif (ex. paiement introuvable)" value="Paiement introuvable."><button class="btn btn-bad btn-sm" data-a="refuser-ok">Confirmer le refus</button>';
       card.appendChild(box); box.querySelector('input').focus(); return;
+    }
+    if (a === 'annuler') {
+      if (card.querySelector('.req-refuse')) return;
+      const box = document.createElement('div'); box.className = 'req-refuse';
+      box.innerHTML = '<span class="small">' + (d.statut === 'validee' ? 'La licence ' + esc(d.court || '') + ' ne pourra plus être activée ni téléchargée, et la vente sera retirée. ' : '') + 'Supprimer la demande ' + esc(d.numero) + ' ?</span><button class="btn btn-bad btn-sm" data-a="annuler-ok">Oui, supprimer</button>';
+      card.appendChild(box); return;
+    }
+    if (a === 'annuler-ok') {
+      b.disabled = true;
+      try { await api('POST', '/api/admin/annuler-demande', { id: d.id }); demandes = demandes.filter((x) => x.id !== d.id); sales = sales.filter((v) => !d.cle || v.cle !== d.cle); renderReq(); renderSales(); toast('Demande ' + d.numero + ' supprimée'); }
+      catch (z) { toast(z.message); b.disabled = false; }
+      return;
     }
     b.disabled = true;
     try {
