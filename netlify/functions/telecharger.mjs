@@ -4,7 +4,7 @@
 // GET /api/telecharger?c=DZ-XXXX-XXXX-XXXX  (ou ?cle=DZE1-… pour une ancienne clé longue)
 // Le fichier public /diizzy-edit-plugin.bin est bloqué (voir netlify.toml).
 import zip from '../lib/plugin-zip.mjs';
-import { checkKey, normCourt, cleDuCourt, rateLimit, db, sha256 } from '../lib/common.mjs';
+import { checkKey, normCourt, cleDuCourt, rateLimit } from '../lib/common.mjs';
 
 function page(titre, texte, status) {
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -33,9 +33,6 @@ export default async (req, context) => {
   const lic = cle && checkKey(cle);
   if (!lic) {
     return page('Téléchargement réservé', 'Le plugin se télécharge avec ton code d’activation, une fois ton paiement validé. Il s’affiche sur ta page de suivi de commande.', 403);
-  }
-  if (await db().get('revoque/' + sha256(lic.cle).slice(0, 32))) {
-    return page('Licence annulée', 'Cette licence a été annulée. Écris à Diizzy Studio sur WhatsApp (77 334 45 37).', 403);
   }
   if (lic.expire && finEssai(lic.expire) < new Date()) {
     return page('Essai terminé', 'Ton essai gratuit est terminé. Pour continuer à utiliser Diizzy Edit, obtiens ta licence à vie.', 403);
