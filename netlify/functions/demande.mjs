@@ -1,5 +1,5 @@
 // Demande de licence d'un client (après paiement) + suivi de la demande.
-import { db, json, fail, sha256, rid, clean, CODE_RE, sameOrigin, rateLimit, getConfig } from '../lib/common.mjs';
+import { db, json, fail, sha256, rid, clean, CODE_RE, sameOrigin, rateLimit, getConfig, getPromo, promoValide, normPromo } from '../lib/common.mjs';
 
 export default async (req, context) => {
   const store = db();
@@ -39,11 +39,23 @@ export default async (req, context) => {
     if (x && x.statut !== 'refusee' && (x.code === (code || '*') || !code) && x.ref.toLowerCase() === ref.toLowerCase()) return fail('Cette demande a déjà été envoyée (' + x.numero + '). Utilise ton lien de suivi ou écris-nous sur WhatsApp.', 409);
   }
 
+  // code promo : revérifié ici (le prix affiché sur la page ne fait pas foi)
+  let promo = null;
+  if (b.promo) {
+    promo = await getPromo(normPromo(b.promo));
+    if (!promoValide(promo)) return fail('Ce code promo n’existe pas ou n’est plus valable. Retire-le ou écris-nous sur WhatsApp.');
+  }
+
   const id = rid(9), t = rid(18), cfg = await getConfig();
   const n = (Number(await store.get('config/compteur')) || 0) + 1;
   await store.set('config/compteur', String(n));
-  const d = { id, numero: 'DZ-' + String(n).padStart(4, '0'), th: sha256(t), cree: new Date().toISOString(), statut: 'attente', nom, tel, email, code: code || '*', ref, pay, montant: cfg.prix };
+  const d = { id, numero: 'DZ-' + String(n).padStart(4, '0'), th: sha256(t), cree: new Date().toISOString(), statut: 'attente', nom, tel, email, code: code || '*', ref, pay, montant: promo ? promo.prix : cfg.prix, ...(promo ? { promo: promo.code } : {}) };
   await store.setJSON('demande/' + id, d);
+  if (promo) {
+    promo.used = (promo.used || 0) + 1;
+    promo.utilisations = [...(promo.utilisations || []), { numero: d.numero, nom, date: d.cree }].slice(-50);
+    await store.setJSON('promo/' + promo.code, promo);
+  }
   return json({ ok: true, id, t, numero: d.numero });
 };
 

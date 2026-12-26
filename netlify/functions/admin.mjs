@@ -1,5 +1,5 @@
 // Espace admin : chaque requête doit être signée par la clé privée Diizzy Studio.
-import { db, visitsDb, json, fail, adminAuth, checkKey, clean, CODE_RE, rid, getConfig, sameOrigin, rateLimit, sha256, makeCourt } from '../lib/common.mjs';
+import { db, visitsDb, json, fail, adminAuth, checkKey, clean, CODE_RE, rid, getConfig, sameOrigin, rateLimit, sha256, makeCourt, PROMO_RE, normPromo } from '../lib/common.mjs';
 
 const readVentes = async (store) => (await store.get('ventes', { type: 'json' })) || [];
 const pub = (d) => { const { th, ...rest } = d; return rest; };
@@ -8,6 +8,12 @@ async function listDemandes(store) {
   const { blobs } = await store.list({ prefix: 'demande/' });
   const all = await Promise.all(blobs.map((b) => store.get(b.key, { type: 'json' })));
   return all.filter(Boolean).map(pub).sort((a, b) => String(b.cree).localeCompare(String(a.cree))).slice(0, 400);
+}
+
+async function listPromos(store) {
+  const { blobs } = await store.list({ prefix: 'promo/' });
+  const all = await Promise.all(blobs.map((b) => store.get(b.key, { type: 'json' })));
+  return all.filter(Boolean).sort((a, b) => String(b.cree).localeCompare(String(a.cree)));
 }
 
 async function visites(jours) {
@@ -64,7 +70,7 @@ export default async (req, context) => {
         const a = await store.get('activation/' + sha256(v.cle).slice(0, 32), { type: 'json' });
         if (a) v.active = a;
       }));
-      return json({ ok: true, ventes, demandes: await listDemandes(store), config: await getConfig() });
+      return json({ ok: true, ventes, demandes: await listDemandes(store), promos: await listPromos(store), config: await getConfig() });
     }
 
     case 'visites': {
@@ -83,7 +89,7 @@ export default async (req, context) => {
       d.montant = Number(b.montant) >= 0 ? Number(b.montant) : d.montant;
       await store.setJSON('demande/' + d.id, d);
       const ventes = await readVentes(store);
-      ventes.unshift({ id: rid(8), date: lic.date, nom: d.nom, tel: d.tel, email: d.email, code: d.code, prix: d.montant, pay: d.pay, ref: d.ref, note: 'Demande ' + d.numero, cle: lic.cle, court: d.court, source: 'site' });
+      ventes.unshift({ id: rid(8), date: lic.date, nom: d.nom, tel: d.tel, email: d.email, code: d.code, prix: d.montant, pay: d.pay, ref: d.ref, note: 'Demande ' + d.numero + (d.promo ? ' · code promo ' + d.promo : ''), cle: lic.cle, court: d.court, source: 'site' });
       await store.setJSON('ventes', ventes);
       return json({ ok: true, demande: pub(d) });
     }
@@ -94,6 +100,10 @@ export default async (req, context) => {
       if (d.statut === 'validee') return fail('Une demande validée ne peut pas être refusée.');
       d.statut = 'refusee'; d.motif = clean(b.motif, 200) || 'Paiement introuvable.';
       await store.setJSON('demande/' + d.id, d);
+      if (d.promo) { // le code promo redevient utilisable
+        const p = await store.get('promo/' + d.promo, { type: 'json' });
+        if (p) { p.used = Math.max(0, (p.used || 0) - 1); p.utilisations = (p.utilisations || []).filter((u) => u.numero !== d.numero); await store.setJSON('promo/' + p.code, p); }
+      }
       return json({ ok: true, demande: pub(d) });
     }
 
@@ -131,6 +141,34 @@ export default async (req, context) => {
     case 'supprimer': {
       const ventes = (await readVentes(store)).filter((v) => v.id !== b.id);
       await store.setJSON('ventes', ventes);
+      return json({ ok: true });
+    }
+
+    case 'promos': return json({ ok: true, promos: await listPromos(store) });
+
+    case 'promo-creer': {
+      const code = normPromo(b.code);
+      if (!PROMO_RE.test(code)) return fail('Le code doit faire 3 à 24 caractères : lettres, chiffres ou tirets (ex. TEST-AMINA).');
+      if (await store.get('promo/' + code)) return fail('Ce code existe déjà.');
+      const prix = Math.round(Number(b.prix));
+      if (!(prix >= 100 && prix <= 1000000)) return fail('Indique un prix réduit valable (en FCFA).');
+      const max = Math.max(0, Math.min(10000, Math.round(Number(b.max) || 0)));
+      const fin = /^\d{4}-\d{2}-\d{2}$/.test(String(b.fin || '')) ? b.fin : '';
+      const p = { code, prix, max, used: 0, actif: true, note: clean(b.note, 80), fin, cree: new Date().toISOString(), utilisations: [] };
+      await store.setJSON('promo/' + code, p);
+      return json({ ok: true, promo: p });
+    }
+
+    case 'promo-modifier': {
+      const code = normPromo(b.code), p = await store.get('promo/' + code, { type: 'json' });
+      if (!p) return fail('Code introuvable.', 404);
+      if (b.actif !== undefined) p.actif = !!b.actif;
+      await store.setJSON('promo/' + code, p);
+      return json({ ok: true, promo: p });
+    }
+
+    case 'promo-supprimer': {
+      await store.delete('promo/' + normPromo(b.code));
       return json({ ok: true });
     }
 
