@@ -1,5 +1,6 @@
 // Demande de licence d'un client (après paiement) + suivi de la demande.
 import { db, json, fail, sha256, rid, clean, CODE_RE, sameOrigin, rateLimit, getConfig, getPromo, promoValide, normPromo } from '../lib/common.mjs';
+import { KEY, verifierCommande } from '../lib/wave.mjs';
 
 export default async (req, context) => {
   const store = db();
@@ -23,6 +24,19 @@ export default async (req, context) => {
   if (!(Number(b.ms) > 4000)) return fail('Merci de prendre le temps de remplir le formulaire.');
   if (!(await rateLimit(context, 'demande', 5, 60))) return fail('Trop de demandes envoyées. Réessaie dans une heure ou écris-nous sur WhatsApp.', 429);
 
+  // Paiement automatique activé : la demande n'est acceptée qu'avec un paiement Wave confirmé
+  let cmd = null;
+  if (KEY()) {
+    const cid = String(b.cmd || ''), ct = String(b.ct || '');
+    if (!/^[A-Za-z0-9_-]{6,30}$/.test(cid) || !ct) return fail('Paie d’abord avec Wave : le formulaire s’ouvre après le paiement.', 402);
+    cmd = await store.get('commande/' + cid, { type: 'json' });
+    if (!cmd || cmd.th !== sha256(ct)) return fail('Paiement introuvable.', 404);
+    try { cmd = await verifierCommande(store, cmd); } catch (e) { return fail('Wave ne répond pas pour l’instant, réessaie dans un instant.', 502); }
+    if (cmd.statut !== 'payee') return fail('Ton paiement Wave n’est pas encore confirmé. Termine le paiement puis réessaie.', 402);
+    if (cmd.demande) return fail('Ce paiement a déjà servi pour une demande (' + cmd.numero + ').', 409);
+    b.ref = cmd.transaction || ('Wave ' + cmd.id); b.pay = 'Wave'; b.promo = cmd.promo || '';
+  }
+
   const nom = clean(b.nom, 80), tel = clean(b.tel, 25), email = clean(b.email, 80).toLowerCase();
   const code = clean(b.code, 14).toUpperCase(), ref = clean(b.ref, 40), pay = clean(b.pay, 20);
   if (nom.length < 2) return fail('Indique ton nom.');
@@ -43,15 +57,17 @@ export default async (req, context) => {
   let promo = null;
   if (b.promo) {
     promo = await getPromo(normPromo(b.promo));
-    if (!promoValide(promo)) return fail('Ce code promo n’existe pas ou n’est plus valable. Retire-le ou écris-nous sur WhatsApp.');
+    if (cmd && !promo) promo = { code: cmd.promo, prix: cmd.prix, used: 0, utilisations: [] };
+    if (!cmd && !promoValide(promo)) return fail('Ce code promo n’existe pas ou n’est plus valable. Retire-le ou écris-nous sur WhatsApp.');
   }
 
   const id = rid(9), t = rid(18), cfg = await getConfig();
   const n = (Number(await store.get('config/compteur')) || 0) + 1;
   await store.set('config/compteur', String(n));
-  const d = { id, numero: 'DZ-' + String(n).padStart(4, '0'), th: sha256(t), cree: new Date().toISOString(), statut: 'attente', nom, tel, email, code: code || '*', ref, pay, montant: promo ? promo.prix : cfg.prix, ...(promo ? { promo: promo.code } : {}) };
+  const d = { id, numero: 'DZ-' + String(n).padStart(4, '0'), th: sha256(t), cree: new Date().toISOString(), statut: 'attente', nom, tel, email, code: code || '*', ref, pay, montant: cmd ? cmd.prix : (promo ? promo.prix : cfg.prix), ...(promo ? { promo: promo.code } : {}), ...(cmd ? { paye: true, commande: cmd.id, transaction: cmd.transaction || '' } : {}) };
   await store.setJSON('demande/' + id, d);
-  if (promo) {
+  if (cmd) { cmd.demande = id; cmd.numero = d.numero; await store.setJSON('commande/' + cmd.id, cmd); }
+  if (promo && promo.cree) {
     promo.used = (promo.used || 0) + 1;
     promo.utilisations = [...(promo.utilisations || []), { numero: d.numero, nom, date: d.cree }].slice(-50);
     await store.setJSON('promo/' + promo.code, promo);
